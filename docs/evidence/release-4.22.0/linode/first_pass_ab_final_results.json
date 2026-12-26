@@ -1,0 +1,157 @@
+{
+  "pages": 2000000,
+  "runs": {
+    "base": {
+      "bin": "/root/v422r6/nift-v421",
+      "steps": {
+        "full": {
+          "wall_ms": 533632.4977059994,
+          "rss_kib": 2404604,
+          "built": 2000000,
+          "mem_after": {
+            "MemFree": 3290128,
+            "MemAvailable": 15291664,
+            "Dirty": 12876,
+            "Writeback": 0,
+            "Cached": 4807552
+          }
+        },
+        "after_sync_mem": {
+          "MemFree": 3289696,
+          "MemAvailable": 15291268,
+          "Dirty": 0,
+          "Writeback": 0,
+          "Cached": 4807612
+        },
+        "first": {
+          "wall_ms": 13810.876750998432,
+          "user_ms": 7062.286,
+          "sys_ms": 29364.720999999998,
+          "rss_kib": 1024716,
+          "built": 0,
+          "mem_after": {
+            "MemFree": 2285316,
+            "MemAvailable": 15254644,
+            "Dirty": 44,
+            "Writeback": 0,
+            "Cached": 5339052
+          }
+        },
+        "second": {
+          "wall_ms": 5176.198907000071,
+          "user_ms": 6751.628000000001,
+          "sys_ms": 5959.451,
+          "rss_kib": 1024764,
+          "built": 0,
+          "mem_after": {
+            "MemFree": 2189908,
+            "MemAvailable": 15159276,
+            "Dirty": 68,
+            "Writeback": 0,
+            "Cached": 5339052
+          }
+        },
+        "third": {
+          "wall_ms": 5566.148668000096,
+          "user_ms": 7453.556,
+          "sys_ms": 6412.136,
+          "rss_kib": 1024576,
+          "built": 0,
+          "mem_after": {
+            "MemFree": 2365376,
+            "MemAvailable": 15334748,
+            "Dirty": 0,
+            "Writeback": 0,
+            "Cached": 5339052
+          }
+        }
+      },
+      "sizes": {
+        ".nift/tracked.json": 294888905,
+        ".nift/public/tracked-cache.bin": 249139064,
+        ".nift/public/page-cache.bin": 591778304,
+        ".nift/public/page-cache-delta.bin": 0,
+        ".nift/public/dir-snapshot.bin": 132,
+        ".nift/public/sidecar-cache.bin": 125,
+        ".nift/public/page-cache-validation.bin": 0,
+        ".nift/public/tracking-index.bin": 0
+      }
+    },
+    "cand": {
+      "bin": "/root/v422r6/nift-v422",
+      "steps": {
+        "full": {
+          "wall_ms": 513510.9695930005,
+          "rss_kib": 2406512,
+          "built": 2000000,
+          "mem_after": {
+            "MemFree": 3117860,
+            "MemAvailable": 15397392,
+            "Dirty": 836,
+            "Writeback": 0,
+            "Cached": 5578592
+          }
+        },
+        "after_sync_mem": {
+          "MemFree": 3140060,
+          "MemAvailable": 15418104,
+          "Dirty": 4,
+          "Writeback": 0,
+          "Cached": 5578604
+        },
+        "first": {
+          "wall_ms": 10525.207677001163,
+          "user_ms": 3871.242,
+          "sys_ms": 23575.796000000002,
+          "rss_kib": 1023632,
+          "built": 0,
+          "mem_after": {
+            "MemFree": 2786420,
+            "MemAvailable": 15308036,
+            "Dirty": 248,
+            "Writeback": 0,
+            "Cached": 5822160
+          }
+        },
+        "second": {
+          "wall_ms": 3342.937002002145,
+          "user_ms": 3426.2160000000003,
+          "sys_ms": 5471.2519999999995,
+          "rss_kib": 1023380,
+          "built": 0,
+          "mem_after": {
+            "MemFree": 2739500,
+            "MemAvailable": 15261116,
+            "Dirty": 76,
+            "Writeback": 0,
+            "Cached": 5822160
+          }
+        },
+        "third": {
+          "wall_ms": 3252.5703689971124,
+          "user_ms": 3481.678,
+          "sys_ms": 5131.347,
+          "rss_kib": 1023448,
+          "built": 0,
+          "mem_after": {
+            "MemFree": 2737728,
+            "MemAvailable": 15267060,
+            "Dirty": 44,
+            "Writeback": 0,
+            "Cached": 5829636
+          }
+        }
+      },
+      "sizes": {
+        ".nift/tracked.json": 294888905,
+        ".nift/public/tracked-cache.bin": 249139064,
+        ".nift/public/page-cache.bin": 591778304,
+        ".nift/public/page-cache-delta.bin": 0,
+        ".nift/public/dir-snapshot.bin": 132,
+        ".nift/public/sidecar-cache.bin": 125,
+        ".nift/public/page-cache-validation.bin": 112,
+        ".nift/public/tracking-index.bin": 250096
+      }
+    }
+  }
+}

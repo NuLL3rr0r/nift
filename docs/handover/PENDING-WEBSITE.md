@@ -52,12 +52,13 @@ website generated `public/main` commit `a40fbe5` and authoritative source
 `stage` commit `cff22ac` (in required generated-before-source order), built
 with the exact final candidate executable. It updates installation/version
 references, changelog, incremental-builds guidance, command reference for
-`nift track --batch`, and the v4.22 metadata/VM notes. Local checks passed:
-transformation routes/metadata/20247 references, 101 agent-ready sitemap URLs,
-canonical display, script extension and syntax-highlight checks; the optional
-Playwright about-render smoke is unavailable in this environment. Push
-`public/main` then `stage` as part of the release publication sequence (not
-before the release tag/publication).
+`nift track --batch`, and the v4.22 metadata/VM notes. Both trees were pushed in the required generated-before-source order after the
+v4.22.0 release tag was created; live `/docs/installing` and `/docs/changelog`
+contain `v4.22.0`, and live `/install` matched the repository script
+byte-for-byte. Local checks passed: transformation routes/metadata/20247
+references, 101 agent-ready sitemap URLs, canonical display, script extension
+and syntax-highlight checks; the optional Playwright about-render smoke was
+unavailable in this environment.
 
 The v4.21.0 website and lab updates are published: nift-dev.github.io source
 `fc09855` / public `2afc006`, and lab.nift.dev source `9114e76` / public

@@ -1,0 +1,366 @@
+{
+  "100000": {
+    "base": {
+      "pages": 100000,
+      "label": "base",
+      "steps": {
+        "full": {
+          "wall_ms": 18196.42,
+          "user_ms": 52355.216,
+          "sys_ms": 15043.528,
+          "cpu_ms": 67398.744,
+          "rss_kib": 138908,
+          "built": 100000
+        },
+        "first_incremental": {
+          "wall_ms": 255.546,
+          "user_ms": 321.185,
+          "sys_ms": 336.29,
+          "cpu_ms": 657.475,
+          "rss_kib": 59072,
+          "built": 0
+        },
+        "settled_noop": [
+          {
+            "wall_ms": 239.122,
+            "user_ms": 320.746,
+            "sys_ms": 301.442,
+            "cpu_ms": 622.188,
+            "rss_kib": 59052,
+            "built": 0
+          },
+          {
+            "wall_ms": 230.395,
+            "user_ms": 339.012,
+            "sys_ms": 242.596,
+            "cpu_ms": 581.608,
+            "rss_kib": 59080,
+            "built": 0
+          },
+          {
+            "wall_ms": 228.837,
+            "user_ms": 327.226,
+            "sys_ms": 253.19,
+            "cpu_ms": 580.416,
+            "rss_kib": 59340,
+            "built": 0
+          }
+        ],
+        "status": {
+          "wall_ms": 247.443,
+          "user_ms": 372.784,
+          "sys_ms": 293.644,
+          "cpu_ms": 666.428,
+          "rss_kib": 64180,
+          "built": 0
+        },
+        "dirty_one": {
+          "wall_ms": 382.394,
+          "user_ms": 396.0,
+          "sys_ms": 358.731,
+          "cpu_ms": 754.731,
+          "rss_kib": 75908,
+          "built": 1
+        },
+        "dirty_ten": {
+          "wall_ms": 388.829,
+          "user_ms": 395.289,
+          "sys_ms": 350.25,
+          "cpu_ms": 745.539,
+          "rss_kib": 75664,
+          "built": 10
+        },
+        "targeted_rebuild": {
+          "wall_ms": 13.547,
+          "user_ms": 14.336,
+          "sys_ms": 22.938,
+          "cpu_ms": 37.274,
+          "rss_kib": 16512,
+          "built": null
+        }
+      },
+      "sizes_after": {
+        ".nift/tracked.json": 14588905,
+        ".nift/public/tracked-cache.bin": 12301568,
+        ".nift/public/page-cache.bin": 29284385,
+        ".nift/public/page-cache-delta.bin": 619,
+        ".nift/public/dir-snapshot.bin": 132,
+        ".nift/public/sidecar-cache.bin": 125,
+        ".nift/public/page-cache-validation.bin": 0,
+        ".nift/public/tracking-index.bin": 0
+      }
+    },
+    "cand": {
+      "pages": 100000,
+      "label": "cand",
+      "steps": {
+        "full": {
+          "wall_ms": 18310.697,
+          "user_ms": 53493.855,
+          "sys_ms": 14836.773,
+          "cpu_ms": 68330.628,
+          "rss_kib": 139348,
+          "built": 100000
+        },
+        "first_incremental": {
+          "wall_ms": 211.797,
+          "user_ms": 164.414,
+          "sys_ms": 316.798,
+          "cpu_ms": 481.212,
+          "rss_kib": 59048,
+          "built": 0
+        },
+        "settled_noop": [
+          {
+            "wall_ms": 158.954,
+            "user_ms": 166.992,
+            "sys_ms": 238.023,
+            "cpu_ms": 405.015,
+            "rss_kib": 59408,
+            "built": 0
+          },
+          {
+            "wall_ms": 154.423,
+            "user_ms": 143.406,
+            "sys_ms": 258.733,
+            "cpu_ms": 402.139,
+            "rss_kib": 58304,
+            "built": 0
+          },
+          {
+            "wall_ms": 144.203,
+            "user_ms": 155.743,
+            "sys_ms": 232.617,
+            "cpu_ms": 388.36,
+            "rss_kib": 58620,
+            "built": 0
+          }
+        ],
+        "status": {
+          "wall_ms": 153.505,
+          "user_ms": 167.861,
+          "sys_ms": 267.421,
+          "cpu_ms": 435.282,
+          "rss_kib": 63744,
+          "built": 0
+        },
+        "dirty_one": {
+          "wall_ms": 244.654,
+          "user_ms": 207.486,
+          "sys_ms": 281.319,
+          "cpu_ms": 488.805,
+          "rss_kib": 75652,
+          "built": 1
+        },
+        "dirty_ten": {
+          "wall_ms": 251.851,
+          "user_ms": 207.39,
+          "sys_ms": 313.665,
+          "cpu_ms": 521.055,
+          "rss_kib": 75280,
+          "built": 10
+        },
+        "targeted_rebuild": {
+          "wall_ms": 6.246,
+          "user_ms": 2.122,
+          "sys_ms": 3.183,
+          "cpu_ms": 5.305,
+          "rss_kib": 31488,
+          "built": null
+        }
+      },
+      "sizes_after": {
+        ".nift/tracked.json": 14588905,
+        ".nift/public/tracked-cache.bin": 12301568,
+        ".nift/public/page-cache.bin": 29278304,
+        ".nift/public/page-cache-delta.bin": 6832,
+        ".nift/public/dir-snapshot.bin": 132,
+        ".nift/public/sidecar-cache.bin": 125,
+        ".nift/public/page-cache-validation.bin": 112,
+        ".nift/public/tracking-index.bin": 12600
+      }
+    }
+  },
+  "1000000": {
+    "base": {
+      "pages": 1000000,
+      "label": "base",
+      "steps": {
+        "full": {
+          "wall_ms": 238906.195,
+          "user_ms": 579171.625,
+          "sys_ms": 197395.268,
+          "cpu_ms": 776566.893,
+          "rss_kib": 1205760,
+          "built": 1000000
+        },
+        "first_incremental": {
+          "wall_ms": 6360.583,
+          "user_ms": 3402.751,
+          "sys_ms": 10683.839,
+          "cpu_ms": 14086.59,
+          "rss_kib": 514764,
+          "built": 0
+        },
+        "settled_noop": [
+          {
+            "wall_ms": 2489.568,
+            "user_ms": 3422.07,
+            "sys_ms": 2772.29,
+            "cpu_ms": 6194.36,
+            "rss_kib": 514668,
+            "built": 0
+          },
+          {
+            "wall_ms": 2450.96,
+            "user_ms": 3354.959,
+            "sys_ms": 2646.411,
+            "cpu_ms": 6001.37,
+            "rss_kib": 514920,
+            "built": 0
+          },
+          {
+            "wall_ms": 2385.496,
+            "user_ms": 3282.228,
+            "sys_ms": 2621.495,
+            "cpu_ms": 5903.723,
+            "rss_kib": 514848,
+            "built": 0
+          }
+        ],
+        "status": {
+          "wall_ms": 2442.643,
+          "user_ms": 3714.505,
+          "sys_ms": 2780.458,
+          "cpu_ms": 6494.963,
+          "rss_kib": 575604,
+          "built": 0
+        },
+        "dirty_one": {
+          "wall_ms": 4098.713,
+          "user_ms": 4141.333,
+          "sys_ms": 3465.577,
+          "cpu_ms": 7606.91,
+          "rss_kib": 671984,
+          "built": 1
+        },
+        "dirty_ten": {
+          "wall_ms": 4229.744,
+          "user_ms": 4342.922,
+          "sys_ms": 3448.996,
+          "cpu_ms": 7791.918,
+          "rss_kib": 671708,
+          "built": 10
+        },
+        "targeted_rebuild": {
+          "wall_ms": 49.565,
+          "user_ms": 67.312,
+          "sys_ms": 149.612,
+          "cpu_ms": 216.924,
+          "rss_kib": 16768,
+          "built": null
+        }
+      },
+      "sizes_after": {
+        ".nift/tracked.json": 146888905,
+        ".nift/public/tracked-cache.bin": 124014064,
+        ".nift/public/page-cache.bin": 294784385,
+        ".nift/public/page-cache-delta.bin": 619,
+        ".nift/public/dir-snapshot.bin": 132,
+        ".nift/public/sidecar-cache.bin": 125,
+        ".nift/public/page-cache-validation.bin": 0,
+        ".nift/public/tracking-index.bin": 0
+      }
+    },
+    "cand": {
+      "pages": 1000000,
+      "label": "cand",
+      "steps": {
+        "full": {
+          "wall_ms": 269497.116,
+          "user_ms": 593721.624,
+          "sys_ms": 218811.153,
+          "cpu_ms": 812532.777,
+          "rss_kib": 1206548,
+          "built": 1000000
+        },
+        "first_incremental": {
+          "wall_ms": 4259.145,
+          "user_ms": 1640.599,
+          "sys_ms": 9170.87,
+          "cpu_ms": 10811.469,
+          "rss_kib": 514308,
+          "built": 0
+        },
+        "settled_noop": [
+          {
+            "wall_ms": 1473.74,
+            "user_ms": 1583.079,
+            "sys_ms": 2547.635,
+            "cpu_ms": 4130.714,
+            "rss_kib": 514320,
+            "built": 0
+          },
+          {
+            "wall_ms": 1428.295,
+            "user_ms": 1524.744,
+            "sys_ms": 2370.959,
+            "cpu_ms": 3895.703,
+            "rss_kib": 513656,
+            "built": 0
+          },
+          {
+            "wall_ms": 1433.94,
+            "user_ms": 1568.427,
+            "sys_ms": 2389.163,
+            "cpu_ms": 3957.59,
+            "rss_kib": 513596,
+            "built": 0
+          }
+        ],
+        "status": {
+          "wall_ms": 1585.773,
+          "user_ms": 1748.649,
+          "sys_ms": 2816.831,
+          "cpu_ms": 4565.48,
+          "rss_kib": 575844,
+          "built": 0
+        },
+        "dirty_one": {
+          "wall_ms": 3106.677,
+          "user_ms": 2431.45,
+          "sys_ms": 3343.747,
+          "cpu_ms": 5775.197,
+          "rss_kib": 669876,
+          "built": 1
+        },
+        "dirty_ten": {
+          "wall_ms": 2845.901,
+          "user_ms": 2269.189,
+          "sys_ms": 3313.878,
+          "cpu_ms": 5583.067,
+          "rss_kib": 669696,
+          "built": 10
+        },
+        "targeted_rebuild": {
+          "wall_ms": 8.53,
+          "user_ms": 1.829,
+          "sys_ms": 3.659,
+          "cpu_ms": 5.488,
+          "rss_kib": 165888,
+          "built": null
+        }
+      },
+      "sizes_after": {
+        ".nift/tracked.json": 146888905,
+        ".nift/public/tracked-cache.bin": 124014064,
+        ".nift/public/page-cache.bin": 294778304,
+        ".nift/public/page-cache-delta.bin": 6832,
+        ".nift/public/dir-snapshot.bin": 132,
+        ".nift/public/sidecar-cache.bin": 125,
+        ".nift/public/page-cache-validation.bin": 112,
+        ".nift/public/tracking-index.bin": 125096
+      }
+    }
+  }
+}

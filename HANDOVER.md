@@ -20,35 +20,39 @@ whether it is a regression.
 ## Current identity
 
 - Product: **Nift**, a website generator and dependency-aware website build layer.
-- Current executable identity: `Nift v4.22.0` (release candidate; v4.21.0 is
+- Current executable identity: `Nift v4.22.0` (published release; v4.21.0 is
   the preceding published targeted-build release).
 - Language/toolchain: C++17 and Make.
 - Output convention for modern projects: `public/`.
-- Current branch: `v4.22-campaign` (release candidate; merge/tag pending
-  exact-commit certification). Published v4.21.0 is at tag object
+- Current branch: `main`; v4.22.0 is published at annotated tag object
+  `82a30bb34a7873063f24adfdeca061bfe9a7ff97` targeting release commit
+  `fb45607e4e402bb405615f393f30b00a02fb6f27`. Published v4.21.0 is at tag object
   `51c1ae1d108e765f7e4622263d8e318dabd32517` targeting release commit
-  `adce4c27ecf288fc12db2bd703cef23657564d91` on `main`; v4.20.0 remains at
-  tag object `0afbb87c304103e1cd89c460dec888421004e62c` targeting
+  `adce4c27ecf288fc12db2bd703cef23657564d91`; v4.20.0 remains at tag object
+  `0afbb87c304103e1cd89c460dec888421004e62c` targeting
   `5e64ee87735c25f991770c3750d883ff372bbc40`.
-- Current project phase: **v4.22.0 release candidate and certification.** It
-  adds transactional indexed tracking mutations and `nift track --batch`, a V6
+- Current project phase: **v4.22.0 published and verified.** It adds
+  transactional indexed tracking mutations and `nift track --batch`, a V6
   tracked cache with legacy V5 checksum/digest acceptance and one-time upgrade,
   source-validation and page-cache witnesses, streaming checksums, page-cache
   delta preservation for dirty global builds, and an opt-in Runtime 2.0
-  bytecode template renderer. The experimental `hybrid-exp` incremental mode is
-  included opt-in. Public language, template, filesystem and C ABI contracts
-  are unchanged; the legacy template renderer remains the default. Complete
-  full regression, exact-commit pre-release CI, final Linode measurements,
-  website publication and release publication before tagging. Release
-  procedure requires all applicable pre-release workflows green on the exact
-  frozen candidate commit before a public tag is created.
-  - Preceding v4.21.0 publication and exact-final benchmark evidence are in
+  bytecode template renderer; `hybrid-exp` remains experimental and opt-in.
+  Public language, template, filesystem and C ABI contracts are unchanged, and
+  the legacy template renderer remains the default. All 15 pre-release
+  workflows, npm-style release rehearsal and tag workflow `51985943222` passed
+  on exact commit `fb45607e`; local full test-all, 37/37 release certification,
+  NRS 95/95, PRS 12/12, focused sanitizers, two independent review tracks,
+  final Linode measurements, published artifact checks and website deployment
+  are recorded in `docs/evidence/release-4.22.0/release-verification.md`.
+  - Website `a40fbe5`/`cff22ac` is published and live; v4.21.0 publication and
+    exact-final benchmark evidence are in
     `docs/evidence/release-4.21.0/release-verification.md` and
-    `docs/evidence/v421-targeted-scaling/EXACT-FINAL-ADCE4C27.md`; its website
-    and lab updates were published. Chocolatey v4.21.0 was submitted in run
-    `51773970433` on `db362c81` and is **pending automated review**, not yet
-    approved; see `docs/evidence/release-4.21.0/chocolatey-submission.md`.
-    Homebrew and Snap propagation remain follow-up.
+    `docs/evidence/v421-targeted-scaling/EXACT-FINAL-ADCE4C27.md`. Chocolatey
+    v4.22.0 was submitted in run `51988632143` and is **pending automated
+    review** (`docs/evidence/release-4.22.0/chocolatey-submission.md`);
+    v4.21.0 Chocolatey remains pending review too. Homebrew and Snap
+    propagation remain follow-up; no new optimisation or language campaign is
+    authorized.
   - Compatibility repairs R1–R11 and benchmark repairs G1, G3, G4, G5, G7, G8,
     G9 are complete; G2 (`native::` qualification) and G6 (aggregate-held thread
     handles) remain intentional/documented boundaries.
