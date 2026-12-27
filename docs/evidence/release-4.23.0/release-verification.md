@@ -12,9 +12,13 @@ measurements below are from the final combined candidate.
   recorded by the tag; the tag and exact commit are recorded in the post-release
   closeout below.
 - Final Linux candidate binary SHA-256:
-  `4549e55f86fb9223f10b1d3b96fa2fd1b598bc9490eb8612a93b568a30aaa7e3`
-  (built from the reviewed worktree; the Linode benchmark binary had this
-  exact hash).
+  `4e95752f63ea45a8fcadb89300677423030ea364307ae02e897d2decec6a74a0`
+  (rebuilt after regenerating the stale Runtime 2 legacy-name table; see
+  “Fresh-checkout determinism” below). The Linode benchmark binary was
+  `4549e55f86fb9223f10b1d3b96fa2fd1b598bc9490eb8612a93b568a30aaa7e3`,
+  from the same reviewed source before that generated-table refresh; the
+  refresh affects only Runtime 2 legacy-name admission metadata, and all
+  local certification/performance gates were rerun on the final binary.
 - Official v4.22.0 baseline downloaded and verified during this campaign:
   archive `5b64df15db4c0ba75e2159349fb581966c45512a4269b7f85fb9d371146c0968`,
   binary `3e890ff16455873af590fdd774615d02642ab04fb7233887c93ab103f69d8f47`.
@@ -191,9 +195,12 @@ these will be recorded with run URLs and exact commit SHA below after completion
 
 ## Website publication preparation
 
-- `nift-dev.github.io` generated `public/main` commit `bdf7a77` and
-  authoritative source `stage` commit `84ac661` (generated-before-source),
+- `nift-dev.github.io` generated `public/main` commit `f108202` and
+  authoritative source merge `stage` commit `dcfd796` (generated-before-source),
   built with the final candidate binary (`Nift v4.23.0`, 110 files built).
+  The local branch also merges remote `origin/stage` `27a6502` and reconciles
+  generated `origin/main` `8f44103`; the pre-merge v4.23 backups remain
+  `backup-v423-website-source`/`backup-v423-website-public`.
 - Source docs cover project-level `template-engine`, the replacement
   metadata-filtered `hybrid` and `hybrid-exp` alias, compatibility/cache upgrade
   behavior, batch tracking and explicit compaction, FreeBSD/POSIX hardening,
@@ -207,6 +214,19 @@ these will be recorded with run URLs and exact commit SHA below after completion
   `public/HANDOVER.md` against the candidate `tests/fixtures/` files passes.
   Website branches are committed locally and will be pushed in
   generated-before-source order with the release publication.
+
+## Fresh-checkout determinism
+
+The FreeBSD platform-subset run exposed that `src/rt/legacy_names.cpp` had
+become stale as the legacy evaluator sources gained strings during the v4.23
+campaign. Running `tools/rt-vm/legacy_names.py --write` regenerated the table
+(204 names, 136 method heads and 1,669 literal words) and `--check` now passes;
+the release binary was rebuilt and re-verified (`test-sha256` 89, host-deps,
+hybrid-exp 111, authoritative-fast 50, release certification). This is a
+generated Runtime 2 admission table only; the benchmark evidence recorded above
+is from the immediately preceding binary and the delta does not touch those
+incremental/global paths. CI recorded in the post-release closeout is for the
+final commit containing this refresh.
 
 ## Deferred / non-core scope
 
