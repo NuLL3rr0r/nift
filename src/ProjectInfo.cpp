@@ -3252,7 +3252,15 @@ bool ProjectInfo::dependency_changed(const fs::path& dependency, const filesyste
         if (!hybrid_stamp_segment_from_document(document, name, stored)) return true;
         const HybridStampText current = encode_hybrid_stamp_text(status);
         if (stored.size() == current.size() &&
-            std::equal(stored.begin(), stored.end(), current.begin())) return false;
+            std::equal(stored.begin(), stored.end(), current.begin())) {
+            // Preserve the conservative same-tick race rule for an exactly
+            // matching fingerprint: a dependency stamped at the same timestamp
+            // as the page metadata may have changed in that tick. Timestamp-only
+            // touches take the fingerprint-mismatch/hash-verify path below and
+            // still avoid a rebuild when bytes are unchanged.
+            return status.mtime.seconds == page_info_status.mtime.seconds &&
+                   status.mtime.nanoseconds == page_info_status.mtime.nanoseconds;
+        }
         const auto before = filesystem::dependency_status(dependency);
         if (!before.exists || before.error || !before.is_regular) return true;
         if (hybrid_stats_enabled_) {
