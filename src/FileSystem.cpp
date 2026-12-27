@@ -12,11 +12,11 @@
 #include <sstream>
 #include <thread>
 #include <sys/stat.h>
-#include <sys/resource.h>
 #include <unordered_map>
 #include <vector>
 #ifndef _WIN32
 #include <dirent.h>
+#include <sys/resource.h>
 #endif
 #ifdef _WIN32
 #include <windows.h>
