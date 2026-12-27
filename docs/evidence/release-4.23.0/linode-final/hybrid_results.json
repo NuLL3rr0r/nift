@@ -1,0 +1,1360 @@
+{
+  "scale": 10000,
+  "pristine": "/root/v423/run/hybrid/pristine",
+  "binaries": {
+    "v422": "/root/v423/nift-v422/nift",
+    "v423": "/root/v423/nift-v423/nift"
+  },
+  "environment": {
+    "SHELL": "/bin/bash",
+    "PWD": "/root/v423/scripts",
+    "LOGNAME": "root",
+    "XDG_SESSION_TYPE": "tty",
+    "HOME": "/root",
+    "LANG": "en_US.UTF-8",
+    "SSH_CONNECTION": "49.180.151.120 41361 172.105.176.31 443",
+    "XDG_SESSION_CLASS": "user",
+    "USER": "root",
+    "SHLVL": "1",
+    "XDG_SESSION_ID": "112",
+    "XDG_RUNTIME_DIR": "/run/user/0",
+    "SSH_CLIENT": "49.180.151.120 41361 443",
+    "XDG_DATA_DIRS": "/usr/local/share:/usr/share:/var/lib/snapd/desktop",
+    "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin",
+    "DBUS_SESSION_BUS_ADDRESS": "unix:path=/run/user/0/bus",
+    "OLDPWD": "/root",
+    "_": "/usr/bin/python3",
+    "NIFT_INFO_PACK_THRESHOLD": "20000",
+    "NIFT_VM": "0"
+  },
+  "cases": {
+    "v422-modified": {
+      "mode": "modified",
+      "version": "v422",
+      "full_build": {
+        "wall_ms": 1622.5,
+        "rss_kib": 14252,
+        "built": 10000
+      },
+      "sizes_after_full": {
+        "info_files": 10000,
+        "info_bytes": 7084450,
+        "tracked-cache.bin": 0,
+        "page-cache.bin": 0,
+        "tracked-overlay.bin": 0,
+        "hybrid-refresh.bin": 0
+      },
+      "noop": {
+        "samples": [
+          {
+            "wall_ms": 143.61,
+            "rss_kib": 11944,
+            "built": 0,
+            "stats": {
+              "hashes": 0,
+              "hash_bytes": 0,
+              "metadata_refreshes": 0,
+              "metadata_bytes": 0
+            }
+          },
+          {
+            "wall_ms": 127.51,
+            "rss_kib": 11820,
+            "built": 0,
+            "stats": {
+              "hashes": 0,
+              "hash_bytes": 0,
+              "metadata_refreshes": 0,
+              "metadata_bytes": 0
+            }
+          },
+          {
+            "wall_ms": 123.0,
+            "rss_kib": 11816,
+            "built": 0,
+            "stats": {
+              "hashes": 0,
+              "hash_bytes": 0,
+              "metadata_refreshes": 0,
+              "metadata_bytes": 0
+            }
+          }
+        ],
+        "median_ms": 127.51
+      },
+      "touch_unchanged": {
+        "wall_ms": 1129.36,
+        "rss_kib": 16300,
+        "built": 10000,
+        "stats": {
+          "hashes": 0,
+          "hash_bytes": 0,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      },
+      "edit_one": {
+        "wall_ms": 157.71,
+        "rss_kib": 13100,
+        "built": null,
+        "stats": {
+          "hashes": 0,
+          "hash_bytes": 0,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        },
+        "output": "T:T1|SHARED|body1\n            edit1\n"
+      },
+      "edit_ten": {
+        "wall_ms": 121.4,
+        "rss_kib": 13224,
+        "built": 10,
+        "stats": {
+          "hashes": 0,
+          "hash_bytes": 0,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      },
+      "shared_template_change": {
+        "wall_ms": 1229.14,
+        "rss_kib": 15916,
+        "built": 10000,
+        "stats": {
+          "hashes": 0,
+          "hash_bytes": 0,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      },
+      "targeted_build": {
+        "wall_ms": 49.47,
+        "rss_kib": 10668,
+        "built": null,
+        "stats": {
+          "hashes": 0,
+          "hash_bytes": 0,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      },
+      "add_one": {
+        "wall_ms": 106.89,
+        "rss_kib": 9388
+      },
+      "remove_one": {
+        "wall_ms": 76.54,
+        "rss_kib": 9520
+      },
+      "sizes_final": {
+        "info_files": 10001,
+        "info_bytes": 7085161,
+        "tracked-cache.bin": 0,
+        "page-cache.bin": 0,
+        "tracked-overlay.bin": 0,
+        "hybrid-refresh.bin": 0
+      },
+      "relocate": {
+        "wall_ms": 1145.07,
+        "rss_kib": 18348,
+        "built": 10000,
+        "stats": {
+          "hashes": 0,
+          "hash_bytes": 0,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        },
+        "outputs_equal": true
+      },
+      "relocate_noop": {
+        "wall_ms": 125.12,
+        "rss_kib": 11688,
+        "built": 0,
+        "stats": {
+          "hashes": 0,
+          "hash_bytes": 0,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      }
+    },
+    "v422-hash": {
+      "mode": "hash",
+      "version": "v422",
+      "full_build": {
+        "wall_ms": 1640.41,
+        "rss_kib": 14508,
+        "built": 10000
+      },
+      "sizes_after_full": {
+        "info_files": 10000,
+        "info_bytes": 8737695,
+        "tracked-cache.bin": 0,
+        "page-cache.bin": 0,
+        "tracked-overlay.bin": 0,
+        "hybrid-refresh.bin": 0
+      },
+      "noop": {
+        "samples": [
+          {
+            "wall_ms": 593.29,
+            "rss_kib": 12584,
+            "built": 0,
+            "stats": {
+              "hashes": 10002,
+              "hash_bytes": 88954,
+              "metadata_refreshes": 0,
+              "metadata_bytes": 0
+            }
+          },
+          {
+            "wall_ms": 620.88,
+            "rss_kib": 12844,
+            "built": 0,
+            "stats": {
+              "hashes": 10002,
+              "hash_bytes": 88954,
+              "metadata_refreshes": 0,
+              "metadata_bytes": 0
+            }
+          },
+          {
+            "wall_ms": 610.85,
+            "rss_kib": 12712,
+            "built": 0,
+            "stats": {
+              "hashes": 10002,
+              "hash_bytes": 88954,
+              "metadata_refreshes": 0,
+              "metadata_bytes": 0
+            }
+          }
+        ],
+        "median_ms": 610.85
+      },
+      "touch_unchanged": {
+        "wall_ms": 573.89,
+        "rss_kib": 12712,
+        "built": 0,
+        "stats": {
+          "hashes": 10002,
+          "hash_bytes": 88954,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      },
+      "edit_one": {
+        "wall_ms": 584.2,
+        "rss_kib": 14504,
+        "built": null,
+        "stats": {
+          "hashes": 10002,
+          "hash_bytes": 88960,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        },
+        "output": "T:T1|SHARED2|body1\n             edit1\n"
+      },
+      "edit_ten": {
+        "wall_ms": 600.09,
+        "rss_kib": 14380,
+        "built": 10,
+        "stats": {
+          "hashes": 10002,
+          "hash_bytes": 89022,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      },
+      "shared_template_change": {
+        "wall_ms": 585.1,
+        "rss_kib": 12716,
+        "built": 0,
+        "stats": {
+          "hashes": 10002,
+          "hash_bytes": 89022,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      },
+      "targeted_build": {
+        "wall_ms": 53.32,
+        "rss_kib": 10668,
+        "built": null,
+        "stats": {
+          "hashes": 0,
+          "hash_bytes": 0,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      },
+      "add_one": {
+        "wall_ms": 107.53,
+        "rss_kib": 9512
+      },
+      "remove_one": {
+        "wall_ms": 76.1,
+        "rss_kib": 9392
+      },
+      "sizes_final": {
+        "info_files": 10001,
+        "info_bytes": 8738580,
+        "tracked-cache.bin": 0,
+        "page-cache.bin": 0,
+        "tracked-overlay.bin": 0,
+        "hybrid-refresh.bin": 0
+      },
+      "relocate": {
+        "wall_ms": 649.87,
+        "rss_kib": 12716,
+        "built": 0,
+        "stats": {
+          "hashes": 10002,
+          "hash_bytes": 89029,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        },
+        "outputs_equal": true
+      },
+      "relocate_noop": {
+        "wall_ms": 770.09,
+        "rss_kib": 12584,
+        "built": 0,
+        "stats": {
+          "hashes": 10002,
+          "hash_bytes": 89029,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      }
+    },
+    "v422-hybrid": {
+      "mode": "hybrid",
+      "version": "v422",
+      "full_build": {
+        "wall_ms": 1640.25,
+        "rss_kib": 14376,
+        "built": 10000
+      },
+      "sizes_after_full": {
+        "info_files": 10000,
+        "info_bytes": 8737695,
+        "tracked-cache.bin": 0,
+        "page-cache.bin": 0,
+        "tracked-overlay.bin": 0,
+        "hybrid-refresh.bin": 0
+      },
+      "noop": {
+        "samples": [
+          {
+            "wall_ms": 620.54,
+            "rss_kib": 12588,
+            "built": 0,
+            "stats": {
+              "hashes": 10002,
+              "hash_bytes": 88954,
+              "metadata_refreshes": 0,
+              "metadata_bytes": 0
+            }
+          },
+          {
+            "wall_ms": 657.14,
+            "rss_kib": 12460,
+            "built": 0,
+            "stats": {
+              "hashes": 10002,
+              "hash_bytes": 88954,
+              "metadata_refreshes": 0,
+              "metadata_bytes": 0
+            }
+          },
+          {
+            "wall_ms": 562.54,
+            "rss_kib": 12584,
+            "built": 0,
+            "stats": {
+              "hashes": 10002,
+              "hash_bytes": 88954,
+              "metadata_refreshes": 0,
+              "metadata_bytes": 0
+            }
+          }
+        ],
+        "median_ms": 620.54
+      },
+      "touch_unchanged": {
+        "wall_ms": 2214.65,
+        "rss_kib": 17064,
+        "built": 10000,
+        "stats": {
+          "hashes": 10001,
+          "hash_bytes": 88946,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      },
+      "edit_one": {
+        "wall_ms": 590.14,
+        "rss_kib": 14508,
+        "built": null,
+        "stats": {
+          "hashes": 10001,
+          "hash_bytes": 88948,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        },
+        "output": "T:T1|SHARED2|body1\n             edit1\n"
+      },
+      "edit_ten": {
+        "wall_ms": 637.46,
+        "rss_kib": 13868,
+        "built": 10,
+        "stats": {
+          "hashes": 9992,
+          "hash_bytes": 88898,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      },
+      "shared_template_change": {
+        "wall_ms": 2352.01,
+        "rss_kib": 16808,
+        "built": 10000,
+        "stats": {
+          "hashes": 10001,
+          "hash_bytes": 89014,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      },
+      "targeted_build": {
+        "wall_ms": 60.75,
+        "rss_kib": 10792,
+        "built": null,
+        "stats": {
+          "hashes": 0,
+          "hash_bytes": 0,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      },
+      "add_one": {
+        "wall_ms": 108.77,
+        "rss_kib": 9388
+      },
+      "remove_one": {
+        "wall_ms": 79.45,
+        "rss_kib": 9388
+      },
+      "sizes_final": {
+        "info_files": 10001,
+        "info_bytes": 8738580,
+        "tracked-cache.bin": 0,
+        "page-cache.bin": 0,
+        "tracked-overlay.bin": 0,
+        "hybrid-refresh.bin": 0
+      },
+      "relocate": {
+        "wall_ms": 2155.67,
+        "rss_kib": 18472,
+        "built": 10000,
+        "stats": {
+          "hashes": 0,
+          "hash_bytes": 0,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        },
+        "outputs_equal": true
+      },
+      "relocate_noop": {
+        "wall_ms": 667.71,
+        "rss_kib": 12968,
+        "built": 0,
+        "stats": {
+          "hashes": 10002,
+          "hash_bytes": 89029,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      }
+    },
+    "v422-hybrid-exp": {
+      "mode": "hybrid-exp",
+      "version": "v422",
+      "full_build": {
+        "wall_ms": 1533.02,
+        "rss_kib": 14888,
+        "built": 10000
+      },
+      "sizes_after_full": {
+        "info_files": 10000,
+        "info_bytes": 9467695,
+        "tracked-cache.bin": 0,
+        "page-cache.bin": 0,
+        "tracked-overlay.bin": 0,
+        "hybrid-refresh.bin": 0
+      },
+      "noop": {
+        "samples": [
+          {
+            "wall_ms": 201.23,
+            "rss_kib": 11176,
+            "built": 0,
+            "stats": {
+              "hashes": 0,
+              "hash_bytes": 0,
+              "metadata_refreshes": 0,
+              "metadata_bytes": 0
+            }
+          },
+          {
+            "wall_ms": 205.05,
+            "rss_kib": 11052,
+            "built": 0,
+            "stats": {
+              "hashes": 0,
+              "hash_bytes": 0,
+              "metadata_refreshes": 0,
+              "metadata_bytes": 0
+            }
+          },
+          {
+            "wall_ms": 211.98,
+            "rss_kib": 11180,
+            "built": 0,
+            "stats": {
+              "hashes": 0,
+              "hash_bytes": 0,
+              "metadata_refreshes": 0,
+              "metadata_bytes": 0
+            }
+          }
+        ],
+        "median_ms": 205.05
+      },
+      "touch_unchanged": {
+        "wall_ms": 270.67,
+        "rss_kib": 20008,
+        "built": 0,
+        "stats": {
+          "hashes": 1,
+          "hash_bytes": 8,
+          "metadata_refreshes": 10000,
+          "metadata_bytes": 508890
+        }
+      },
+      "edit_one": {
+        "wall_ms": 263.12,
+        "rss_kib": 16684,
+        "built": null,
+        "stats": {
+          "hashes": 1,
+          "hash_bytes": 12,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        },
+        "output": "T:T1|SHARED2|body1\n             edit1\n"
+      },
+      "edit_ten": {
+        "wall_ms": 237.16,
+        "rss_kib": 16684,
+        "built": 10,
+        "stats": {
+          "hashes": 10,
+          "hash_bytes": 124,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      },
+      "shared_template_change": {
+        "wall_ms": 200.28,
+        "rss_kib": 20652,
+        "built": 0,
+        "stats": {
+          "hashes": 1,
+          "hash_bytes": 8,
+          "metadata_refreshes": 10000,
+          "metadata_bytes": 508890
+        }
+      },
+      "targeted_build": {
+        "wall_ms": 70.81,
+        "rss_kib": 10796,
+        "built": null,
+        "stats": {
+          "hashes": 0,
+          "hash_bytes": 0,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      },
+      "add_one": {
+        "wall_ms": 107.49,
+        "rss_kib": 9516
+      },
+      "remove_one": {
+        "wall_ms": 79.89,
+        "rss_kib": 9392
+      },
+      "sizes_final": {
+        "info_files": 10001,
+        "info_bytes": 9468653,
+        "tracked-cache.bin": 0,
+        "page-cache.bin": 0,
+        "tracked-overlay.bin": 0,
+        "hybrid-refresh.bin": 1208070
+      },
+      "relocate": {
+        "wall_ms": 744.87,
+        "rss_kib": 23644,
+        "built": 0,
+        "stats": {
+          "hashes": 10002,
+          "hash_bytes": 89029,
+          "metadata_refreshes": 10000,
+          "metadata_bytes": 508890
+        },
+        "outputs_equal": true
+      },
+      "relocate_noop": {
+        "wall_ms": 237.94,
+        "rss_kib": 16512,
+        "built": 0,
+        "stats": {
+          "hashes": 0,
+          "hash_bytes": 0,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      }
+    },
+    "v423-modified": {
+      "mode": "modified",
+      "version": "v423",
+      "full_build": {
+        "wall_ms": 1401.25,
+        "rss_kib": 15660,
+        "built": 10000
+      },
+      "sizes_after_full": {
+        "info_files": 10000,
+        "info_bytes": 7084450,
+        "tracked-cache.bin": 0,
+        "page-cache.bin": 0,
+        "tracked-overlay.bin": 0,
+        "hybrid-refresh.bin": 0
+      },
+      "noop": {
+        "samples": [
+          {
+            "wall_ms": 139.11,
+            "rss_kib": 11944,
+            "built": 0,
+            "stats": {
+              "hashes": 0,
+              "hash_bytes": 0,
+              "metadata_refreshes": 0,
+              "metadata_bytes": 0
+            }
+          },
+          {
+            "wall_ms": 113.74,
+            "rss_kib": 11944,
+            "built": 0,
+            "stats": {
+              "hashes": 0,
+              "hash_bytes": 0,
+              "metadata_refreshes": 0,
+              "metadata_bytes": 0
+            }
+          },
+          {
+            "wall_ms": 119.76,
+            "rss_kib": 11948,
+            "built": 0,
+            "stats": {
+              "hashes": 0,
+              "hash_bytes": 0,
+              "metadata_refreshes": 0,
+              "metadata_bytes": 0
+            }
+          }
+        ],
+        "median_ms": 119.76
+      },
+      "touch_unchanged": {
+        "wall_ms": 1037.79,
+        "rss_kib": 17064,
+        "built": 10000,
+        "stats": {
+          "hashes": 0,
+          "hash_bytes": 0,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      },
+      "edit_one": {
+        "wall_ms": 126.49,
+        "rss_kib": 13740,
+        "built": null,
+        "stats": {
+          "hashes": 0,
+          "hash_bytes": 0,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        },
+        "output": "T:T1|SHARED2|body1\n             edit1\n"
+      },
+      "edit_ten": {
+        "wall_ms": 138.23,
+        "rss_kib": 13352,
+        "built": 10,
+        "stats": {
+          "hashes": 0,
+          "hash_bytes": 0,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      },
+      "shared_template_change": {
+        "wall_ms": 1071.26,
+        "rss_kib": 17328,
+        "built": 10000,
+        "stats": {
+          "hashes": 0,
+          "hash_bytes": 0,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      },
+      "targeted_build": {
+        "wall_ms": 57.23,
+        "rss_kib": 10792,
+        "built": null,
+        "stats": {
+          "hashes": 0,
+          "hash_bytes": 0,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      },
+      "add_one": {
+        "wall_ms": 110.75,
+        "rss_kib": 9512
+      },
+      "remove_one": {
+        "wall_ms": 79.4,
+        "rss_kib": 9648
+      },
+      "sizes_final": {
+        "info_files": 10001,
+        "info_bytes": 7085161,
+        "tracked-cache.bin": 0,
+        "page-cache.bin": 0,
+        "tracked-overlay.bin": 0,
+        "hybrid-refresh.bin": 0
+      },
+      "relocate": {
+        "wall_ms": 1126.48,
+        "rss_kib": 19884,
+        "built": 10000,
+        "stats": {
+          "hashes": 0,
+          "hash_bytes": 0,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        },
+        "outputs_equal": true
+      },
+      "relocate_noop": {
+        "wall_ms": 190.75,
+        "rss_kib": 11820,
+        "built": 0,
+        "stats": {
+          "hashes": 0,
+          "hash_bytes": 0,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      }
+    },
+    "v423-hash": {
+      "mode": "hash",
+      "version": "v423",
+      "full_build": {
+        "wall_ms": 1817.0,
+        "rss_kib": 16168,
+        "built": 10000
+      },
+      "sizes_after_full": {
+        "info_files": 10000,
+        "info_bytes": 8737695,
+        "tracked-cache.bin": 0,
+        "page-cache.bin": 0,
+        "tracked-overlay.bin": 0,
+        "hybrid-refresh.bin": 0
+      },
+      "noop": {
+        "samples": [
+          {
+            "wall_ms": 600.5,
+            "rss_kib": 13096,
+            "built": 0,
+            "stats": {
+              "hashes": 10002,
+              "hash_bytes": 88954,
+              "metadata_refreshes": 0,
+              "metadata_bytes": 0
+            }
+          },
+          {
+            "wall_ms": 584.86,
+            "rss_kib": 12972,
+            "built": 0,
+            "stats": {
+              "hashes": 10002,
+              "hash_bytes": 88954,
+              "metadata_refreshes": 0,
+              "metadata_bytes": 0
+            }
+          },
+          {
+            "wall_ms": 529.92,
+            "rss_kib": 12972,
+            "built": 0,
+            "stats": {
+              "hashes": 10002,
+              "hash_bytes": 88954,
+              "metadata_refreshes": 0,
+              "metadata_bytes": 0
+            }
+          }
+        ],
+        "median_ms": 584.86
+      },
+      "touch_unchanged": {
+        "wall_ms": 539.98,
+        "rss_kib": 12972,
+        "built": 0,
+        "stats": {
+          "hashes": 10002,
+          "hash_bytes": 88954,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      },
+      "edit_one": {
+        "wall_ms": 526.81,
+        "rss_kib": 14632,
+        "built": null,
+        "stats": {
+          "hashes": 10002,
+          "hash_bytes": 88960,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        },
+        "output": "T:T1|SHARED2|body1\n             edit1\n"
+      },
+      "edit_ten": {
+        "wall_ms": 510.73,
+        "rss_kib": 14640,
+        "built": 10,
+        "stats": {
+          "hashes": 10002,
+          "hash_bytes": 89022,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      },
+      "shared_template_change": {
+        "wall_ms": 485.69,
+        "rss_kib": 12848,
+        "built": 0,
+        "stats": {
+          "hashes": 10002,
+          "hash_bytes": 89022,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      },
+      "targeted_build": {
+        "wall_ms": 49.73,
+        "rss_kib": 10920,
+        "built": null,
+        "stats": {
+          "hashes": 0,
+          "hash_bytes": 0,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      },
+      "add_one": {
+        "wall_ms": 113.21,
+        "rss_kib": 9644
+      },
+      "remove_one": {
+        "wall_ms": 74.63,
+        "rss_kib": 9516
+      },
+      "sizes_final": {
+        "info_files": 10001,
+        "info_bytes": 8738580,
+        "tracked-cache.bin": 0,
+        "page-cache.bin": 0,
+        "tracked-overlay.bin": 0,
+        "hybrid-refresh.bin": 0
+      },
+      "relocate": {
+        "wall_ms": 698.82,
+        "rss_kib": 12972,
+        "built": 0,
+        "stats": {
+          "hashes": 10002,
+          "hash_bytes": 89029,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        },
+        "outputs_equal": true
+      },
+      "relocate_noop": {
+        "wall_ms": 542.13,
+        "rss_kib": 13480,
+        "built": 0,
+        "stats": {
+          "hashes": 10002,
+          "hash_bytes": 89029,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      }
+    },
+    "v423-hybrid": {
+      "mode": "hybrid",
+      "version": "v423",
+      "full_build": {
+        "wall_ms": 1979.0,
+        "rss_kib": 15660,
+        "built": 10000
+      },
+      "sizes_after_full": {
+        "info_files": 10000,
+        "info_bytes": 9467695,
+        "tracked-cache.bin": 0,
+        "page-cache.bin": 0,
+        "tracked-overlay.bin": 0,
+        "hybrid-refresh.bin": 0
+      },
+      "noop": {
+        "samples": [
+          {
+            "wall_ms": 334.22,
+            "rss_kib": 11180,
+            "built": 0,
+            "stats": {
+              "hashes": 0,
+              "hash_bytes": 0,
+              "metadata_refreshes": 0,
+              "metadata_bytes": 0
+            }
+          },
+          {
+            "wall_ms": 194.03,
+            "rss_kib": 11180,
+            "built": 0,
+            "stats": {
+              "hashes": 0,
+              "hash_bytes": 0,
+              "metadata_refreshes": 0,
+              "metadata_bytes": 0
+            }
+          },
+          {
+            "wall_ms": 238.96,
+            "rss_kib": 11180,
+            "built": 0,
+            "stats": {
+              "hashes": 0,
+              "hash_bytes": 0,
+              "metadata_refreshes": 0,
+              "metadata_bytes": 0
+            }
+          }
+        ],
+        "median_ms": 238.96
+      },
+      "touch_unchanged": {
+        "wall_ms": 258.84,
+        "rss_kib": 17448,
+        "built": 0,
+        "stats": {
+          "hashes": 10000,
+          "hash_bytes": 80000,
+          "metadata_refreshes": 10000,
+          "metadata_bytes": 508890
+        }
+      },
+      "edit_one": {
+        "wall_ms": 239.2,
+        "rss_kib": 16940,
+        "built": null,
+        "stats": {
+          "hashes": 1,
+          "hash_bytes": 12,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        },
+        "output": "T:T1|SHARED2|body1\n             edit1\n"
+      },
+      "edit_ten": {
+        "wall_ms": 224.15,
+        "rss_kib": 16808,
+        "built": 10,
+        "stats": {
+          "hashes": 10,
+          "hash_bytes": 124,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      },
+      "shared_template_change": {
+        "wall_ms": 235.15,
+        "rss_kib": 18220,
+        "built": 0,
+        "stats": {
+          "hashes": 10000,
+          "hash_bytes": 80000,
+          "metadata_refreshes": 10000,
+          "metadata_bytes": 508890
+        }
+      },
+      "targeted_build": {
+        "wall_ms": 53.26,
+        "rss_kib": 10668,
+        "built": null,
+        "stats": {
+          "hashes": 0,
+          "hash_bytes": 0,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      },
+      "add_one": {
+        "wall_ms": 107.23,
+        "rss_kib": 9644
+      },
+      "remove_one": {
+        "wall_ms": 77.65,
+        "rss_kib": 9516
+      },
+      "sizes_final": {
+        "info_files": 10001,
+        "info_bytes": 9468653,
+        "tracked-cache.bin": 0,
+        "page-cache.bin": 0,
+        "tracked-overlay.bin": 0,
+        "hybrid-refresh.bin": 1208070
+      },
+      "relocate": {
+        "wall_ms": 493.45,
+        "rss_kib": 19676,
+        "built": 0,
+        "stats": {
+          "hashes": 30000,
+          "hash_bytes": 728965,
+          "metadata_refreshes": 10000,
+          "metadata_bytes": 508890
+        },
+        "outputs_equal": true
+      },
+      "relocate_noop": {
+        "wall_ms": 250.73,
+        "rss_kib": 16512,
+        "built": 0,
+        "stats": {
+          "hashes": 0,
+          "hash_bytes": 0,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      }
+    }
+  },
+  "upgrade": {
+    "v422-hybrid-to-v423-hybrid": {
+      "mode": "hybrid",
+      "version": "v423",
+      "full_build": {
+        "wall_ms": 1779.8,
+        "rss_kib": 16300,
+        "built": 10000
+      },
+      "sizes_after_full": {
+        "info_files": 10000,
+        "info_bytes": 9467695,
+        "tracked-cache.bin": 0,
+        "page-cache.bin": 0,
+        "tracked-overlay.bin": 0,
+        "hybrid-refresh.bin": 0
+      },
+      "noop": {
+        "samples": [
+          {
+            "wall_ms": 214.29,
+            "rss_kib": 11312,
+            "built": 0,
+            "stats": {
+              "hashes": 0,
+              "hash_bytes": 0,
+              "metadata_refreshes": 0,
+              "metadata_bytes": 0
+            }
+          },
+          {
+            "wall_ms": 152.87,
+            "rss_kib": 11308,
+            "built": 0,
+            "stats": {
+              "hashes": 0,
+              "hash_bytes": 0,
+              "metadata_refreshes": 0,
+              "metadata_bytes": 0
+            }
+          },
+          {
+            "wall_ms": 193.08,
+            "rss_kib": 11308,
+            "built": 0,
+            "stats": {
+              "hashes": 0,
+              "hash_bytes": 0,
+              "metadata_refreshes": 0,
+              "metadata_bytes": 0
+            }
+          }
+        ],
+        "median_ms": 193.08
+      },
+      "touch_unchanged": {
+        "wall_ms": 335.2,
+        "rss_kib": 17324,
+        "built": 0,
+        "stats": {
+          "hashes": 10000,
+          "hash_bytes": 80000,
+          "metadata_refreshes": 10000,
+          "metadata_bytes": 508890
+        }
+      },
+      "edit_one": {
+        "wall_ms": 272.95,
+        "rss_kib": 16556,
+        "built": null,
+        "stats": {
+          "hashes": 1,
+          "hash_bytes": 12,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        },
+        "output": "T:T1|SHARED2|body1\n             edit1\n"
+      },
+      "edit_ten": {
+        "wall_ms": 368.46,
+        "rss_kib": 16808,
+        "built": 10,
+        "stats": {
+          "hashes": 10,
+          "hash_bytes": 124,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      },
+      "shared_template_change": {
+        "wall_ms": 504.09,
+        "rss_kib": 17704,
+        "built": 0,
+        "stats": {
+          "hashes": 10000,
+          "hash_bytes": 80000,
+          "metadata_refreshes": 10000,
+          "metadata_bytes": 508890
+        }
+      },
+      "targeted_build": {
+        "wall_ms": 111.24,
+        "rss_kib": 10920,
+        "built": null,
+        "stats": {
+          "hashes": 0,
+          "hash_bytes": 0,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      },
+      "add_one": {
+        "wall_ms": 190.97,
+        "rss_kib": 9516
+      },
+      "remove_one": {
+        "wall_ms": 155.45,
+        "rss_kib": 9520
+      },
+      "sizes_final": {
+        "info_files": 10001,
+        "info_bytes": 9468653,
+        "tracked-cache.bin": 0,
+        "page-cache.bin": 0,
+        "tracked-overlay.bin": 0,
+        "hybrid-refresh.bin": 1208070
+      },
+      "upgrade_from_hybrid": {
+        "wall_ms": 2581.96,
+        "rss_kib": 19500,
+        "built": 10000,
+        "stats": {
+          "hashes": 0,
+          "hash_bytes": 0,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      }
+    },
+    "v422-hybrid-exp-to-v423-hybrid": {
+      "mode": "hybrid",
+      "version": "v423",
+      "full_build": {
+        "wall_ms": 1817.37,
+        "rss_kib": 16172,
+        "built": 10000
+      },
+      "sizes_after_full": {
+        "info_files": 10000,
+        "info_bytes": 9467695,
+        "tracked-cache.bin": 0,
+        "page-cache.bin": 0,
+        "tracked-overlay.bin": 0,
+        "hybrid-refresh.bin": 0
+      },
+      "noop": {
+        "samples": [
+          {
+            "wall_ms": 249.41,
+            "rss_kib": 11308,
+            "built": 0,
+            "stats": {
+              "hashes": 0,
+              "hash_bytes": 0,
+              "metadata_refreshes": 0,
+              "metadata_bytes": 0
+            }
+          },
+          {
+            "wall_ms": 212.48,
+            "rss_kib": 11176,
+            "built": 0,
+            "stats": {
+              "hashes": 0,
+              "hash_bytes": 0,
+              "metadata_refreshes": 0,
+              "metadata_bytes": 0
+            }
+          },
+          {
+            "wall_ms": 217.81,
+            "rss_kib": 11180,
+            "built": 0,
+            "stats": {
+              "hashes": 0,
+              "hash_bytes": 0,
+              "metadata_refreshes": 0,
+              "metadata_bytes": 0
+            }
+          }
+        ],
+        "median_ms": 217.81
+      },
+      "touch_unchanged": {
+        "wall_ms": 353.73,
+        "rss_kib": 17320,
+        "built": 0,
+        "stats": {
+          "hashes": 10000,
+          "hash_bytes": 80000,
+          "metadata_refreshes": 10000,
+          "metadata_bytes": 508890
+        }
+      },
+      "edit_one": {
+        "wall_ms": 235.96,
+        "rss_kib": 16684,
+        "built": null,
+        "stats": {
+          "hashes": 1,
+          "hash_bytes": 12,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        },
+        "output": "T:T1|SHARED2|body1\n             edit1\n"
+      },
+      "edit_ten": {
+        "wall_ms": 252.67,
+        "rss_kib": 16684,
+        "built": 10,
+        "stats": {
+          "hashes": 10,
+          "hash_bytes": 124,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      },
+      "shared_template_change": {
+        "wall_ms": 257.19,
+        "rss_kib": 18088,
+        "built": 0,
+        "stats": {
+          "hashes": 10000,
+          "hash_bytes": 80000,
+          "metadata_refreshes": 10000,
+          "metadata_bytes": 508890
+        }
+      },
+      "targeted_build": {
+        "wall_ms": 53.72,
+        "rss_kib": 10924,
+        "built": null,
+        "stats": {
+          "hashes": 0,
+          "hash_bytes": 0,
+          "metadata_refreshes": 0,
+          "metadata_bytes": 0
+        }
+      },
+      "add_one": {
+        "wall_ms": 109.49,
+        "rss_kib": 9640
+      },
+      "remove_one": {
+        "wall_ms": 126.98,
+        "rss_kib": 9648
+      },
+      "sizes_final": {
+        "info_files": 10001,
+        "info_bytes": 9468653,
+        "tracked-cache.bin": 0,
+        "page-cache.bin": 0,
+        "tracked-overlay.bin": 0,
+        "hybrid-refresh.bin": 1208070
+      },
+      "upgrade_from_hybrid-exp": {
+        "wall_ms": 400.2,
+        "rss_kib": 17452,
+        "built": 0,
+        "stats": {
+          "hashes": 30000,
+          "hash_bytes": 728890,
+          "metadata_refreshes": 10000,
+          "metadata_bytes": 508890
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "description": "Two-Linode cross-machine hybrid incremental build (final v4.23 candidate)",
+  "workload": "10,000-page Smithsonian-shaped sharded synthetic project, incremental-mode hybrid, legacy renderer",
+  "binaries": {
+    "v423_path_a": "/root/v423/bin/nift-v423",
+    "v423_path_b": "/root/nift-v423"
+  },
+  "steps": {
+    "A_initial_full": {
+      "wall_s": 1.808887,
+      "rss_kib": 18852,
+      "built": 10000
+    },
+    "A_initial_noop": {
+      "wall_s": 0.228635,
+      "rss_kib": 12712,
+      "up_to_date": true
+    },
+    "B_after_transfer_noop": {
+      "wall_s": 0.760022,
+      "rss_kib": 24360,
+      "up_to_date": true,
+      "rebuilt": 0
+    },
+    "B_after_transfer_status": {
+      "wall_s": 0.24,
+      "rss_kib": 18356,
+      "up_to_date": true
+    },
+    "B_one_file_edit": {
+      "wall_s": 0.269444,
+      "rss_kib": 20660,
+      "rebuilt": 1,
+      "marker": "cross-machine hybrid edit final"
+    },
+    "A_after_return_noop": {
+      "wall_s": 0.698597,
+      "rss_kib": 27816,
+      "up_to_date": true,
+      "rebuilt": 0
+    },
+    "A_after_return_status": {
+      "wall_s": 0.27,
+      "rss_kib": 21780,
+      "up_to_date": true
+    }
+  },
+  "transfer": {
+    "A_to_B_tar_gz_bytes": 1374765,
+    "B_to_A_tar_gz_bytes": 2981488,
+    "paths": "A /root/v423/run/xfer-hybrid-final -> B /root/xfer-hybrid-final-b -> A /root/v423/run/xfer-hybrid-final-back"
+  },
+  "correctness": "B edit output marker present; returned output marker present; both no-op/status report up to date with zero rebuilds."
+}

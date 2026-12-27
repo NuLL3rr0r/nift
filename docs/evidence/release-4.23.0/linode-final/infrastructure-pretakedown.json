@@ -1,0 +1,26 @@
+{
+  "hosts": [
+    {
+      "role": "final certification main",
+      "id": 114954548,
+      "label": "nift-v423-scale-12270843",
+      "type": "g6-standard-6",
+      "region": "ap-southeast",
+      "ipv4": [
+        "172.105.176.31"
+      ],
+      "created": 1798360996.9962199
+    },
+    {
+      "role": "cross-machine receiver",
+      "id": 114961055,
+      "label": "nift-v423-scale-12271005",
+      "type": "g6-standard-6",
+      "region": "ap-southeast",
+      "ipv4": [
+        "172.105.176.39"
+      ],
+      "created": 1798365926.922146
+    }
+  ]
+}

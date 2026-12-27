@@ -78,25 +78,46 @@ full-render claim is made here.
 ### Cold versus warm (1M synthetic Smithsonian)
 
 After dropping clean caches, both binaries are disk-metadata bound:
-old 14.452 s / 282 MiB RSS; new 13.023 s / 114 MiB RSS. Warm no-op/status is
-1.77 s (new) versus 4.35–4.70 s (old). The improvement therefore has two
+(exploratory intermediate-candidate values: old 14.452 s / 282 MiB RSS; new 13.023 s / 114 MiB; warm 1.77 vs 4.35–4.70 s). The final official-v4.22 A/B in
+`docs/evidence/release-4.23.0/release-verification.md` measured cold 14.364 vs
+9.748 s and warm 1M no-op 6.355 vs 2.02 s. The improvement therefore has two
 components: a large CPU/syscall reduction (directory-fd fix) on warm metadata,
 and a working-set reduction that helps keep the inode/dentry cache resident at
 scale. Cold-cache latency is not eliminated; it is dominated by the filesystem.
 
 ### RAM sensitivity / cgroup limits (1M synthetic)
 
-The account's plan limit allowed only `g6-standard-6` (6 vCPU/16 GiB), so
-32/64 GiB comparisons and a 17M working-set threshold experiment could not be
-provisioned. On the 16 GiB shared-plan host, cgroup-v2 `memory.max` sweeps (128 MiB–4 GiB)
-were run with sampling of `memory.current/stat`. The optimised 1M no-op
-completed at ~1.68–2.03 s across limits with cgroup peak ~178–181 MB and
-process RSS ~114 MiB (at 128 MiB limit it still completed by reclaiming file
-cache, RSS 82 MiB with 115 major faults). The old binary took 4.8–5.8 s with
-process RSS 234–290 MiB and cgroup peak 268–426 MB. These 1M results do not
-cross the full 17M memory threshold; the full-corpus published evidence and
-metadata inventory above are the basis for the threshold hypothesis, and a
-full-scale rerun on a 32/64 GiB host remains recommended.
+**Harness correction:** an earlier exploratory cgroup run reused a cgroup path
+(`shutil.rmtree` cannot remove cgroup-v2 pseudo-files), and warm file-cache
+pages faulted by the new process could remain charged to the parent cgroup.
+Those earlier peak numbers (and the apparent peaks above some limits) are
+superseded. The corrected `measure_run.py` uses a unique cgroup name per run,
+`cgroup.kill`/`rmdir` cleanup, fresh `memory.max`/`memory.swap.max=0`, reads
+`memory.peak` and `memory.events`, validates accounting with a controlled
+sleep allocation, and drops clean caches before each cgroup run so file-backed
+pages are charged to the measured cgroup.
+
+The account's plan limit allowed only `g6-standard-6` (shared-plan 6 vCPU/
+16 GiB), so 32/64 GiB comparisons and a 17M working-set threshold experiment
+could not be provisioned. On the 16 GiB host, the corrected cgroup-v2
+`memory.max` sweep for the final candidate on the 1M sharded synthetic project
+(cold after `drop_caches`, 6 workers) gives:
+
+| memory.max | no-op wall | process RSS | cgroup peak | outcome |
+|---:|---:|---:|---:|---|
+| unbounded (16 GiB host) | 9.748 s | 114 MiB | n/a | cold baseline |
+| 2 GiB | 37.237 s | 87 MiB | 2 GiB | reclaiming file cache |
+| 1 GiB | 90.845 s | 50 MiB | 1 GiB | heavy reclaim |
+| 512 MiB | 116.851 s | 32 MiB | 512 MiB | heavy reclaim |
+| 256 MiB | 177.263 s | 24 MiB | 256 MiB | heavy reclaim |
+
+All limits were enforced (cgroup peak never exceeded `memory.max`; no OOM kills
+occurred; reclaim/cold-cache cost rose sharply below 2 GiB). This demonstrates
+that the optimised candidate's anonymous memory is small but the filesystem
+metadata/page-cache working set is real: on a cold 1M corpus, imposing 2 GiB
+costs 3.8×, 1 GiB 9.3× and 512 MiB 12×. A warm 16 GiB run is 2.02 s; the full
+17M working-set threshold and 8/16/32/64 GiB hosts remain for the migration
+campaigns / future larger-plan host.
 
 ### Scaling projection (provisional, not a release gate)
 

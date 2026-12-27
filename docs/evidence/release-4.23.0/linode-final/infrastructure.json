@@ -1,0 +1,36 @@
+{
+  "hosts": [
+    {
+      "role": "final certification main",
+      "id": 114954548,
+      "label": "nift-v423-scale-12270843",
+      "type": "g6-standard-6",
+      "region": "ap-southeast",
+      "ipv4": [
+        "172.105.176.31"
+      ],
+      "created_utc": "2026-12-27T08:43:16Z",
+      "deleted_utc": "2026-12-27T10:38:51Z",
+      "hours": 1.93,
+      "hourly_usd": 0.144,
+      "estimated_cost_usd": 0.277
+    },
+    {
+      "role": "cross-machine receiver",
+      "id": 114961055,
+      "label": "nift-v423-scale-12271005",
+      "type": "g6-standard-6",
+      "region": "ap-southeast",
+      "ipv4": [
+        "172.105.176.39"
+      ],
+      "created_utc": "2026-12-27T10:05:26Z",
+      "deleted_utc": "2026-12-27T10:38:53Z",
+      "hours": 0.56,
+      "hourly_usd": 0.144,
+      "estimated_cost_usd": 0.08
+    }
+  ],
+  "total_estimated_cost_usd": 0.357,
+  "note": "Both hosts deleted after evidence extraction; API DELETE confirmation and list returned empty. No block volume attached; root disk only. Existing migration Linodes were not touched."
+}

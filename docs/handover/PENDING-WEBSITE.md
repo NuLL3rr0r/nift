@@ -49,7 +49,7 @@ Use this compact shape for new entries:
 
 ### v4.23.0 configuration, hybrid and batch-tracking documentation
 
-- Status: in progress (local website source edits prepared; not published)
+- Status: prepared locally, pending release publication (website public `bdf7a77`, source `84ac661`; built with final candidate v4.23.0 binary)
 - Earliest release: 4.23.0
 - Website scope: `content/docs/configuration.html`, `incremental-builds.html`,
   `templating.html`, `ai-agents.html`, `commands.html`, `installing.html`,
@@ -61,7 +61,7 @@ Use this compact shape for new entries:
 - Timing: publish only with the v4.23.0 release because it describes behavior
   absent from v4.22.0.
 
-None for v4.22.0. The v4.22.0 release website preparation is complete in
+None open for v4.23.0 or v4.22.0. The v4.22.0 release website preparation is complete in
 website generated `public/main` commit `a40fbe5` and authoritative source
 `stage` commit `cff22ac` (in required generated-before-source order), built
 with the exact final candidate executable. It updates installation/version

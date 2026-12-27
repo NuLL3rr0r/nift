@@ -48,11 +48,16 @@ templating remains opt-in.
   pages before, 848 after). `build` and `status` share a read-only
   authoritative validation fast path that avoids loading the tracked-cache
   payload and materialising `TrackedInfo` for clean `modified` projects; any
-  dirty/unsupported case falls back to the full validator. Controlled 1M
-  synthetic Smithsonian-shaped no-op fell from 4.70 s / 282 MiB to
-  1.77 s / 114 MiB; NHM-shaped 200k no-op 0.41–0.51 s to 0.255 s. Full
-  17.36M synthetic reruns and 32/64 GiB memory-limit measurements remain
-  outstanding (see `docs/evidence/v423-campaign/scaling/REPORT.md`).
+  dirty/unsupported case falls back to the full validator. On the final
+  official-v4.22.0-vs-v4.23.0 Linode comparison, a 1M Smithsonian-shaped
+  sharded no-op settled at **6.36 s / 282 MiB** in v4.22.0 versus **2.02 s /
+  114 MiB** in v4.23.0; status was **4.88 s / 343 MiB** versus **1.80 s /
+  114 MiB**, and 100k no-op **0.505 s** versus **0.254 s**. Cold-cache
+  1M no-op was 14.36 s versus 9.75 s; constrained cgroup memory sweeps showed
+  the expected metadata/page-cache sensitivity without OOM. Full 17.36M-page
+  synthetic reruns and 32/64 GiB host sweeps remain deferred to the migration
+  campaigns (see `docs/evidence/release-4.23.0/release-verification.md` and
+  `docs/evidence/v423-campaign/scaling/REPORT.md`).
 - **FreeBSD/POSIX whole-file hardening.** Regular-file reads used by parser
   observations, dependency hashing and FreeBSD stream helpers use validated
   POSIX descriptors, while special files remain on stream semantics. Focused

@@ -1,0 +1,506 @@
+{
+  "binaries": {
+    "v422": "/root/v423/nift-v422/nift",
+    "v423": "/root/v423/nift-v423/nift"
+  },
+  "environment": {
+    "SHELL": "/bin/bash",
+    "PWD": "/root/v423/scripts",
+    "LOGNAME": "root",
+    "XDG_SESSION_TYPE": "tty",
+    "HOME": "/root",
+    "LANG": "en_US.UTF-8",
+    "SSH_CONNECTION": "49.180.151.120 41753 172.105.176.31 443",
+    "XDG_SESSION_CLASS": "user",
+    "USER": "root",
+    "SHLVL": "0",
+    "XDG_SESSION_ID": "25",
+    "XDG_RUNTIME_DIR": "/run/user/0",
+    "SSH_CLIENT": "49.180.151.120 41753 443",
+    "XDG_DATA_DIRS": "/usr/local/share:/usr/share:/var/lib/snapd/desktop",
+    "PATH": "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/snap/bin",
+    "DBUS_SESSION_BUS_ADDRESS": "unix:path=/run/user/0/bus",
+    "OLDPWD": "/root",
+    "_": "/usr/bin/python3",
+    "NIFT_INFO_PACK_THRESHOLD": "20000",
+    "NIFT_VM": "0"
+  },
+  "scale_1000": {
+    "v422": {
+      "full_build": {
+        "wall_ms": 164.39,
+        "rss_kib": 9728,
+        "built": 1000
+      },
+      "digest": [
+        1000,
+        "66d5a1495e1c3ae872052b72c31e09813aa09e6f040189c640305650be3e734b"
+      ],
+      "sizes": {
+        ".nift/tracked.json": 87794,
+        ".nift/public/tracked-cache.bin": 0,
+        ".nift/public/page-cache.bin": 0,
+        ".nift/public/page-cache-delta.bin": 0,
+        ".nift/public/dir-snapshot.bin": 0,
+        ".nift/public/sidecar-cache.bin": 0
+      },
+      "noop_cold": {
+        "wall_ms": 20.25,
+        "rss_kib": 8704,
+        "rc": 0,
+        "stdout": "\u2713 1000 tracked files are up to date\ntime taken: 0.015194 seconds\n",
+        "stderr": ""
+      },
+      "noop_warm": [
+        {
+          "wall_ms": 16.82,
+          "rss_kib": 8832
+        },
+        {
+          "wall_ms": 16.21,
+          "rss_kib": 8960
+        },
+        {
+          "wall_ms": 17.37,
+          "rss_kib": 8960
+        }
+      ],
+      "edit_one": {
+        "wall_ms": 19.91,
+        "rss_kib": 9268,
+        "built": null
+      },
+      "targeted_build": {
+        "wall_ms": 10.48,
+        "rss_kib": 9088,
+        "built": null
+      },
+      "status": {
+        "wall_ms": 17.63,
+        "rss_kib": 8832
+      },
+      "shared_template_change": {
+        "wall_ms": 168.54,
+        "rss_kib": 9864,
+        "built": 1000
+      },
+      "dirty_100": {
+        "wall_ms": 164.13,
+        "rss_kib": 10256,
+        "built": 1000
+      },
+      "batch_add_1000": {
+        "wall_ms": 143.31,
+        "rss_kib": 8448
+      },
+      "batch_remove_1000": {
+        "wall_ms": 29.04,
+        "rss_kib": 8372
+      }
+    },
+    "v423": {
+      "full_build": {
+        "wall_ms": 162.03,
+        "rss_kib": 9728,
+        "built": 1000
+      },
+      "digest": [
+        1000,
+        "66d5a1495e1c3ae872052b72c31e09813aa09e6f040189c640305650be3e734b"
+      ],
+      "sizes": {
+        ".nift/tracked.json": 87794,
+        ".nift/public/tracked-cache.bin": 0,
+        ".nift/public/page-cache.bin": 0,
+        ".nift/public/page-cache-delta.bin": 0,
+        ".nift/public/dir-snapshot.bin": 0,
+        ".nift/public/sidecar-cache.bin": 0
+      },
+      "noop_cold": {
+        "wall_ms": 19.2,
+        "rss_kib": 9088,
+        "rc": 0,
+        "stdout": "\u2713 1000 tracked files are up to date\ntime taken: 0.014208 seconds\n",
+        "stderr": ""
+      },
+      "noop_warm": [
+        {
+          "wall_ms": 16.51,
+          "rss_kib": 9088
+        },
+        {
+          "wall_ms": 15.87,
+          "rss_kib": 8960
+        },
+        {
+          "wall_ms": 19.15,
+          "rss_kib": 8960
+        }
+      ],
+      "edit_one": {
+        "wall_ms": 18.91,
+        "rss_kib": 9396,
+        "built": null
+      },
+      "targeted_build": {
+        "wall_ms": 9.59,
+        "rss_kib": 9088,
+        "built": null
+      },
+      "status": {
+        "wall_ms": 15.18,
+        "rss_kib": 8832
+      },
+      "shared_template_change": {
+        "wall_ms": 137.82,
+        "rss_kib": 9992,
+        "built": 1000
+      },
+      "dirty_100": {
+        "wall_ms": 135.77,
+        "rss_kib": 9872,
+        "built": 1000
+      },
+      "batch_add_1000": {
+        "wall_ms": 123.14,
+        "rss_kib": 8448
+      },
+      "batch_remove_1000": {
+        "wall_ms": 29.21,
+        "rss_kib": 8632
+      }
+    }
+  },
+  "scale_10000": {
+    "v422": {
+      "full_build": {
+        "wall_ms": 1668.54,
+        "rss_kib": 18560,
+        "built": 10000
+      },
+      "digest": [
+        10000,
+        "4b033ccae366e5fcdc5bfae984549f482a56f46d364ca6a1b2266fa2899dd471"
+      ],
+      "sizes": {
+        ".nift/tracked.json": 897794,
+        ".nift/public/tracked-cache.bin": 0,
+        ".nift/public/page-cache.bin": 0,
+        ".nift/public/page-cache-delta.bin": 0,
+        ".nift/public/dir-snapshot.bin": 0,
+        ".nift/public/sidecar-cache.bin": 0
+      },
+      "noop_cold": {
+        "wall_ms": 146.92,
+        "rss_kib": 12284,
+        "rc": 0,
+        "stdout": "\u2713 10000 tracked files are up to date\ntime taken: 0.140598 seconds\n",
+        "stderr": ""
+      },
+      "noop_warm": [
+        {
+          "wall_ms": 114.03,
+          "rss_kib": 12284
+        },
+        {
+          "wall_ms": 109.17,
+          "rss_kib": 12288
+        },
+        {
+          "wall_ms": 105.11,
+          "rss_kib": 12160
+        }
+      ],
+      "edit_one": {
+        "wall_ms": 122.22,
+        "rss_kib": 14204,
+        "built": null
+      },
+      "targeted_build": {
+        "wall_ms": 46.47,
+        "rss_kib": 11268,
+        "built": null
+      },
+      "status": {
+        "wall_ms": 110.64,
+        "rss_kib": 12288
+      },
+      "shared_template_change": {
+        "wall_ms": 1411.77,
+        "rss_kib": 19708,
+        "built": 10000
+      },
+      "dirty_100": {
+        "wall_ms": 1304.47,
+        "rss_kib": 19456,
+        "built": 10000
+      },
+      "batch_add_1000": {
+        "wall_ms": 240.41,
+        "rss_kib": 14848
+      },
+      "batch_remove_1000": {
+        "wall_ms": 127.68,
+        "rss_kib": 14628
+      }
+    },
+    "v423": {
+      "full_build": {
+        "wall_ms": 1541.87,
+        "rss_kib": 19840,
+        "built": 10000
+      },
+      "digest": [
+        10000,
+        "4b033ccae366e5fcdc5bfae984549f482a56f46d364ca6a1b2266fa2899dd471"
+      ],
+      "sizes": {
+        ".nift/tracked.json": 897794,
+        ".nift/public/tracked-cache.bin": 0,
+        ".nift/public/page-cache.bin": 0,
+        ".nift/public/page-cache-delta.bin": 0,
+        ".nift/public/dir-snapshot.bin": 0,
+        ".nift/public/sidecar-cache.bin": 0
+      },
+      "noop_cold": {
+        "wall_ms": 140.74,
+        "rss_kib": 12544,
+        "rc": 0,
+        "stdout": "\u2713 10000 tracked files are up to date\ntime taken: 0.134826 seconds\n",
+        "stderr": ""
+      },
+      "noop_warm": [
+        {
+          "wall_ms": 134.62,
+          "rss_kib": 12416
+        },
+        {
+          "wall_ms": 124.05,
+          "rss_kib": 12416
+        },
+        {
+          "wall_ms": 127.06,
+          "rss_kib": 12416
+        }
+      ],
+      "edit_one": {
+        "wall_ms": 139.45,
+        "rss_kib": 13692,
+        "built": null
+      },
+      "targeted_build": {
+        "wall_ms": 48.25,
+        "rss_kib": 11264,
+        "built": null
+      },
+      "status": {
+        "wall_ms": 120.48,
+        "rss_kib": 12288
+      },
+      "shared_template_change": {
+        "wall_ms": 1355.71,
+        "rss_kib": 20864,
+        "built": 10000
+      },
+      "dirty_100": {
+        "wall_ms": 1324.34,
+        "rss_kib": 20992,
+        "built": 10000
+      },
+      "batch_add_1000": {
+        "wall_ms": 231.92,
+        "rss_kib": 14976
+      },
+      "batch_remove_1000": {
+        "wall_ms": 130.54,
+        "rss_kib": 14760
+      }
+    }
+  },
+  "scale_100000": {
+    "v422": {
+      "full_build": {
+        "wall_ms": 11040.59,
+        "rss_kib": 118332,
+        "built": 100000
+      },
+      "digest": [
+        100000,
+        "a65bac4c191cd5e0be24e53ab7d2eacd9ac1c64d1fe7355a4611834343160f9f"
+      ],
+      "sizes": {
+        ".nift/tracked.json": 9177794,
+        ".nift/public/tracked-cache.bin": 6990456,
+        ".nift/public/page-cache.bin": 11478064,
+        ".nift/public/page-cache-delta.bin": 0,
+        ".nift/public/dir-snapshot.bin": 81,
+        ".nift/public/sidecar-cache.bin": 45
+      },
+      "noop_cold": {
+        "wall_ms": 194.52,
+        "rss_kib": 38436,
+        "rc": 0,
+        "stdout": "\u2713 100000 tracked files are up to date\ntime taken: 0.184653 seconds\n",
+        "stderr": ""
+      },
+      "noop_warm": [
+        {
+          "wall_ms": 162.54,
+          "rss_kib": 36608
+        },
+        {
+          "wall_ms": 156.0,
+          "rss_kib": 36568
+        },
+        {
+          "wall_ms": 165.5,
+          "rss_kib": 36616
+        }
+      ],
+      "edit_one": {
+        "wall_ms": 438.76,
+        "rss_kib": 43864,
+        "built": null
+      },
+      "targeted_build": {
+        "wall_ms": 8.9,
+        "rss_kib": 8448,
+        "built": null
+      },
+      "status": {
+        "wall_ms": 214.61,
+        "rss_kib": 41316
+      },
+      "shared_template_change": {
+        "wall_ms": 11347.93,
+        "rss_kib": 133112,
+        "built": 100000
+      },
+      "dirty_100": {
+        "wall_ms": 11128.16,
+        "rss_kib": 134436,
+        "built": 100000
+      },
+      "batch_add_1000": {
+        "wall_ms": 222.07,
+        "rss_kib": 8288
+      },
+      "batch_remove_1000": {
+        "wall_ms": 61.21,
+        "rss_kib": 8704
+      }
+    },
+    "v423": {
+      "full_build": {
+        "wall_ms": 11679.88,
+        "rss_kib": 135132,
+        "built": 100000
+      },
+      "digest": [
+        100000,
+        "a65bac4c191cd5e0be24e53ab7d2eacd9ac1c64d1fe7355a4611834343160f9f"
+      ],
+      "sizes": {
+        ".nift/tracked.json": 9177794,
+        ".nift/public/tracked-cache.bin": 6990456,
+        ".nift/public/page-cache.bin": 11478064,
+        ".nift/public/page-cache-delta.bin": 0,
+        ".nift/public/dir-snapshot.bin": 81,
+        ".nift/public/sidecar-cache.bin": 45
+      },
+      "noop_cold": {
+        "wall_ms": 114.35,
+        "rss_kib": 15680,
+        "rc": 0,
+        "stdout": "\u2713 100000 tracked files are up to date\ntime taken: 0.104571 seconds\n",
+        "stderr": ""
+      },
+      "noop_warm": [
+        {
+          "wall_ms": 110.7,
+          "rss_kib": 14584
+        },
+        {
+          "wall_ms": 107.27,
+          "rss_kib": 14584
+        },
+        {
+          "wall_ms": 114.37,
+          "rss_kib": 14712
+        }
+      ],
+      "edit_one": {
+        "wall_ms": 539.87,
+        "rss_kib": 44104,
+        "built": null
+      },
+      "targeted_build": {
+        "wall_ms": 13.95,
+        "rss_kib": 19072,
+        "built": null
+      },
+      "status": {
+        "wall_ms": 99.24,
+        "rss_kib": 14760
+      },
+      "shared_template_change": {
+        "wall_ms": 11931.08,
+        "rss_kib": 146472,
+        "built": 100000
+      },
+      "dirty_100": {
+        "wall_ms": 12167.74,
+        "rss_kib": 151664,
+        "built": 100000
+      },
+      "batch_add_1000": {
+        "wall_ms": 235.08,
+        "rss_kib": 8584
+      },
+      "batch_remove_1000": {
+        "wall_ms": 31.18,
+        "rss_kib": 8564
+      }
+    }
+  },
+  "scale_1000000": {
+    "v422": {
+      "full_build": {
+        "wall_ms": 82239.6,
+        "rss_kib": 560096,
+        "built": 1000000
+      },
+      "digest": [
+        1000000,
+        "b14484bb7d34a8a7235ab43848d9d4d3c578effbf7b44d3be4d297287ed55ebe"
+      ],
+      "sizes": {
+        ".nift/tracked.json": 74777794,
+        ".nift/public/tracked-cache.bin": 50902952,
+        ".nift/public/page-cache.bin": 116778000,
+        ".nift/public/page-cache-delta.bin": 0,
+        ".nift/public/dir-snapshot.bin": 52,
+        ".nift/public/sidecar-cache.bin": 45
+      }
+    },
+    "v423": {
+      "full_build": {
+        "wall_ms": 79017.8,
+        "rss_kib": 571828,
+        "built": 1000000
+      },
+      "digest": [
+        1000000,
+        "b14484bb7d34a8a7235ab43848d9d4d3c578effbf7b44d3be4d297287ed55ebe"
+      ],
+      "sizes": {
+        ".nift/tracked.json": 74777794,
+        ".nift/public/tracked-cache.bin": 50902952,
+        ".nift/public/page-cache.bin": 116778000,
+        ".nift/public/page-cache-delta.bin": 0,
+        ".nift/public/dir-snapshot.bin": 52,
+        ".nift/public/sidecar-cache.bin": 45
+      }
+    }
+  }
+}

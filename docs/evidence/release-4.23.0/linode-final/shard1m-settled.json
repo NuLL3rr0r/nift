@@ -1,0 +1,48 @@
+{
+  "label": "shard1m-settled",
+  "cmd": [
+    "/root/v423/bin/nift-v423",
+    "build"
+  ],
+  "cwd": "/root/v423/run/shard1m",
+  "env": {
+    "NIFT_INFO_PACK_THRESHOLD": "20000",
+    "NIFT_VM_TEMPLATES": "0",
+    "NIFT_AUTH_FAST_STATS": "1"
+  },
+  "rc": 0,
+  "wall_s": 1.868,
+  "user_s": 2.58,
+  "sys_s": 6.47,
+  "max_rss_kib": 117044,
+  "major_faults": 0,
+  "minor_faults": 4272,
+  "fs_inputs": 0,
+  "fs_outputs": 16,
+  "voluntary_ctx": 46,
+  "involuntary_ctx": 69,
+  "sampled_peak_rss_kib": 1540,
+  "samples": 37,
+  "stdout_tail": "\u2713 1000000 tracked files are up to date\ntime taken: 1.822488 seconds\n",
+  "stderr_tail": "NIFT_AUTH_FAST_STATS path=fast pages=1000000 delta_entries=1\n",
+  "vm_delta": {
+    "pgmajfault": 0,
+    "pgfault": 4351,
+    "pgsteal_kswapd": 0,
+    "pgsteal_direct": 0,
+    "pgscan_kswapd": 0,
+    "pgscan_direct": 0,
+    "workingset_refault_file": 0,
+    "workingset_refault_anon": 0,
+    "workingset_activate_file": 0,
+    "workingset_activate_anon": 0
+  },
+  "meminfo_final": {
+    "MemTotal": 16376308,
+    "MemAvailable": 15631468,
+    "Cached": 323416,
+    "SwapCached": 40,
+    "Dirty": 828,
+    "Writeback": 0
+  }
+}

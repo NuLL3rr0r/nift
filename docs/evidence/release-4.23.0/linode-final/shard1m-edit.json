@@ -1,0 +1,48 @@
+{
+  "label": "shard1m-edit",
+  "cmd": [
+    "/root/v423/bin/nift-v423",
+    "build"
+  ],
+  "cwd": "/root/v423/run/shard1m",
+  "env": {
+    "NIFT_INFO_PACK_THRESHOLD": "20000",
+    "NIFT_VM_TEMPLATES": "0",
+    "NIFT_AUTH_FAST_STATS": "1"
+  },
+  "rc": 0,
+  "wall_s": 7.611,
+  "user_s": 5.18,
+  "sys_s": 27.78,
+  "max_rss_kib": 339788,
+  "major_faults": 123,
+  "minor_faults": 77452,
+  "fs_inputs": 1304728,
+  "fs_outputs": 72,
+  "voluntary_ctx": 20508,
+  "involuntary_ctx": 203,
+  "sampled_peak_rss_kib": 1536,
+  "samples": 150,
+  "stdout_tail": "built r/01/1\n    \u21b3 dependency changed: content/r/01/1.html\n\ud83d\udce6 1 file rebuilt successfully\ntime taken: 7.552939 seconds\n",
+  "stderr_tail": "NIFT_AUTH_FAST_STATS path=fast pages=1000000 delta_entries=1\n",
+  "vm_delta": {
+    "pgmajfault": 123,
+    "pgfault": 77654,
+    "pgsteal_kswapd": 0,
+    "pgsteal_direct": 0,
+    "pgscan_kswapd": 0,
+    "pgscan_direct": 0,
+    "workingset_refault_file": 0,
+    "workingset_refault_anon": 0,
+    "workingset_activate_file": 0,
+    "workingset_activate_anon": 0
+  },
+  "meminfo_final": {
+    "MemTotal": 16376308,
+    "MemAvailable": 15612084,
+    "Cached": 323384,
+    "SwapCached": 40,
+    "Dirty": 784,
+    "Writeback": 0
+  }
+}

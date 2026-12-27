@@ -10,7 +10,7 @@ certification run; final full-suite/CI and release gates are still outstanding.
 - Branch: `v4.22-r6`
 - Base commit: `4f47369498bee44bf15e082c1a1b22917ea16815`
 - Current Linux candidate binary (after global validation / directory-fd
-  optimizations): SHA-256 `9fa575157334754b8feac42bf07a08517ee355db55956fb463b28ae2dd95e40f`
+  optimizations): SHA-256 `4549e55f86fb9223f10b1d3b96fa2fd1b598bc9490eb8612a93b568a30aaa7e3`
   (previous removal/overlay candidate `f2baf800…` is superseded)
 - Earlier Linode certification candidate binary (before the final
   global-validation/directory-fd changes):
@@ -332,7 +332,7 @@ investigation, raw JSON and strace evidence are in
   the available plan/time-box and remain required before claiming the
   aspirational 30 s/60 s full-scale targets. Linear 1M→17.36M projection for
   the new candidate is ~30.7 s (old linear ~81.6 s; observed old 149 s).
-- **Test coverage.** New `tests/v423_authoritative_fast.py` (30 checks) plus
+- **Test coverage.** New `tests/v423_authoritative_fast.py` (50 checks) plus
   re-run `v419_consolidated_metadata.py` (163), `v422_tracked_cache_compat.py`
   (17), `v422_targeted_validation.py` (52), `v421_targeted_modes.py` (57),
   `v421_portability.py` (30), `v422_tracking_overlay.py` (91),
