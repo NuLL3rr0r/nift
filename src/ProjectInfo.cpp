@@ -3228,6 +3228,9 @@ bool replace_json_string_field(std::string& text, const std::string& key, const 
 }
 } // namespace
 
+thread_local const json::Document* hybrid_overlay_doc_for_thread = nullptr;
+thread_local bool hybrid_overlay_applied_for_thread = false;
+
 bool ProjectInfo::dependency_changed(const fs::path& dependency, const filesystem::DependencyStatus& status,
                                      const filesystem::DependencyStatus& page_info_status,
                                      const json::Document& document, const std::string& name,
@@ -3254,10 +3257,12 @@ bool ProjectInfo::dependency_changed(const fs::path& dependency, const filesyste
         if (stored.size() == current.size() &&
             std::equal(stored.begin(), stored.end(), current.begin())) {
             // Preserve the conservative same-tick race rule for an exactly
-            // matching fingerprint: a dependency stamped at the same timestamp
-            // as the page metadata may have changed in that tick. Timestamp-only
-            // touches take the fingerprint-mismatch/hash-verify path below and
-            // still avoid a rebuild when bytes are unchanged.
+            // matching fingerprint from page-info metadata. Stamps supplied by
+            // the hash-verified refresh overlay are already verified; skipping
+            // the mtime-only check there preserves expensive no-rebuild
+            // recovery after coarse-timestamp transfers/relocations.
+            if (hybrid_overlay_doc_for_thread == &document && hybrid_overlay_applied_for_thread)
+                return false;
             return status.mtime.seconds == page_info_status.mtime.seconds &&
                    status.mtime.nanoseconds == page_info_status.mtime.nanoseconds;
         }
@@ -3503,11 +3508,14 @@ void ProjectInfo::ensure_hybrid_refresh_overlay_loaded_locked() const {
 void ProjectInfo::apply_hybrid_refresh_overlay(const std::string& name,
                                                const filesystem::DependencyStatus& status,
                                                json::Document& document) const {
+    hybrid_overlay_doc_for_thread = &document;
+    hybrid_overlay_applied_for_thread = false;
     std::lock_guard<std::mutex> lock(hybrid_refresh_mutex_);
     ensure_hybrid_refresh_overlay_loaded_locked();
     const auto found = hybrid_refresh_records_.find(name);
     if (found == hybrid_refresh_records_.end() || !hybrid_record_matches(found->second, status)) return;
     document["hybrid-stamps"] = json::Document(found->second.stamps);
+    hybrid_overlay_applied_for_thread = true;
 }
 
 void ProjectInfo::queue_hybrid_refresh(const std::string& name,
