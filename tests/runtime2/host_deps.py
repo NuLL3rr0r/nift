@@ -355,19 +355,15 @@ def forced_race(mode, work):
     nift(root, "build")
     stamp(os.stat(root / "data" / "r.txt").st_mtime_ns)
     status = nift(root, "status").stdout
-    if mode == "modified":
-        caught = not UP_TO_DATE.search(status)
-        print(("PASS" if caught else "FAIL") + " [%s] forced race, unsequenced edit: same-tick page-info needs rebuilding" % mode)
-        if not caught:
-            failures.append((mode, "forced race unsequenced"))
-    else:
-        # Hybrid metadata/content stamps are not tied to page-info mtime: the
-        # unsequenced edit was rebuilt above and the page remains verified even
-        # when its metadata timestamp aliases the edited source.
-        caught = "R:r2" in page_lines(root) and UP_TO_DATE.search(status) is not None
-        print(("PASS" if caught else "FAIL") + " [%s] forced race, unsequenced edit: metadata-stamped page verified" % mode)
-        if not caught:
-            failures.append((mode, "forced race unsequenced"))
+    # Both modified and metadata-filtered hybrid keep the conservative v4.12
+    # same-tick race rule: a dependency stamped at the same timestamp as its
+    # page-info may have changed in that tick, so it must rebuild once more.
+    # (Hash verification still avoids rebuilds for timestamp-only touches whose
+    # fingerprint differs.) The rebuilt output is already correct: R:r2.
+    caught = "R:r2" in page_lines(root) and not UP_TO_DATE.search(status)
+    print(("PASS" if caught else "FAIL") + " [%s] forced race, unsequenced edit: same-tick page-info needs rebuilding" % mode)
+    if not caught:
+        failures.append((mode, "forced race unsequenced"))
     nift(root, "build")
     edit(root / "data" / "r.txt", "r3\n")
     floor = sequence_step(mode, root)
