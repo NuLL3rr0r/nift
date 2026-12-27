@@ -27,6 +27,7 @@ REQUIRED = [
     "test-v422-template-plan", "test-v422-template-emission",
     "test-v422-tracking-registry", "test-v422-tracking-overlay",
     "test-v422-template-vm", "test-v422-tracked-cache-compat",
+    "test-v423-authoritative-fast",
 ]
 
 # Mandatory suites above: a failure fails certification.

@@ -1,0 +1,48 @@
+{
+  "label": "nhm200k-old-status",
+  "cmd": [
+    "/root/v423/bin/nift-v423",
+    "status"
+  ],
+  "cwd": "/data/t-nhm200k",
+  "env": {
+    "NIFT_INFO_PACK_THRESHOLD": "20000",
+    "NIFT_AUTH_FAST_STATS": "1",
+    "NIFT_VM_TEMPLATES": "0"
+  },
+  "rc": 0,
+  "wall_s": 0.356,
+  "user_s": 0.58,
+  "sys_s": 0.97,
+  "max_rss_kib": 92708,
+  "major_faults": 0,
+  "minor_faults": 17734,
+  "fs_inputs": 192,
+  "fs_outputs": 0,
+  "voluntary_ctx": 60,
+  "involuntary_ctx": 21,
+  "sampled_peak_rss_kib": 1556,
+  "samples": 7,
+  "stdout_tail": "Nift status\n\u2713 all 200000 tracked files are up to date\n",
+  "stderr_tail": "",
+  "vm_delta": {
+    "pgmajfault": 0,
+    "pgfault": 17814,
+    "pgsteal_kswapd": 0,
+    "pgsteal_direct": 0,
+    "pgscan_kswapd": 0,
+    "pgscan_direct": 0,
+    "workingset_refault_file": 0,
+    "workingset_refault_anon": 0,
+    "workingset_activate_file": 0,
+    "workingset_activate_anon": 0
+  },
+  "meminfo_final": {
+    "MemTotal": 16376304,
+    "MemAvailable": 15584328,
+    "Cached": 351168,
+    "SwapCached": 940,
+    "Dirty": 1324,
+    "Writeback": 0
+  }
+}

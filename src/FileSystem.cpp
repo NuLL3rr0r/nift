@@ -12,6 +12,7 @@
 #include <sstream>
 #include <thread>
 #include <sys/stat.h>
+#include <sys/resource.h>
 #include <unordered_map>
 #include <vector>
 #ifndef _WIN32
@@ -33,11 +34,28 @@ namespace {
 // parent directory. Large generated projects often place hundreds of thousands
 // of pages in one flat directory (public/id/object/...): resolving the whole
 // absolute path with stat/open on every page repeatedly walks the same parent
-// path and can dominate incremental and full builds. A small two-hit LRU of
-// directory fds lets read/open/stat use openat/fstatat with the basename once a
-// parent is demonstrably reused. Unique-per-page directories fall back to the
-// ordinary path after a single miss, so this never penalises tree layouts such
-// as artic-style /artworks/<id>/<slug>.
+// path and can dominate incremental and full builds. A bounded two-hit cache
+// of directory fds lets read/open/stat use openat/fstatat with the basename
+// once a parent is demonstrably reused. High-fan-out trees (for example 256
+// Smithsonian shard directories) must not evict/reopen on every lookup: when
+// the per-thread or process open-fd budget is exhausted, callers fall back to
+// the ordinary path without opening or closing a descriptor. Unique-per-page
+// directories also never open, so this does not penalise layouts such as
+// artic-style /artworks/<id>/<slug>.
+static std::atomic<int> dir_fd_cache_open_count{0};
+int dir_fd_cache_open_budget() {
+    static const int budget = [] {
+        int value = 768;
+        struct rlimit limit {};
+        if (::getrlimit(RLIMIT_NOFILE, &limit) == 0 && limit.rlim_cur != RLIM_INFINITY) {
+            const std::uint64_t soft = static_cast<std::uint64_t>(limit.rlim_cur);
+            const std::uint64_t half = std::max<std::uint64_t>(1, soft / 2);
+            if (half < static_cast<std::uint64_t>(value)) value = static_cast<int>(half);
+        }
+        return value;
+    }();
+    return budget;
+}
 struct CachedDirFd {
     std::string parent;
     int fd = -1;
@@ -49,12 +67,12 @@ struct CachedDirFd {
     CachedDirFd(CachedDirFd&& other) noexcept : parent(std::move(other.parent)), fd(other.fd), last_used(other.last_used) { other.fd = -1; }
     CachedDirFd& operator=(CachedDirFd&& other) noexcept {
         if (this != &other) {
-            if (fd >= 0) ::close(fd);
+            if (fd >= 0) { ::close(fd); dir_fd_cache_open_count.fetch_sub(1, std::memory_order_relaxed); }
             parent = std::move(other.parent); fd = other.fd; last_used = other.last_used; other.fd = -1;
         }
         return *this;
     }
-    ~CachedDirFd() { if (fd >= 0) ::close(fd); }
+    ~CachedDirFd() { if (fd >= 0) { ::close(fd); dir_fd_cache_open_count.fetch_sub(1, std::memory_order_relaxed); } }
 };
 struct DirFdLookup {
     int fd = -1;
@@ -99,13 +117,15 @@ class ThreadDirFdCache {
 public:
     ~ThreadDirFdCache() { clear(); }
     void clear() {
-        for (auto& entry : entries_) if (entry.second.fd >= 0) { ::close(entry.second.fd); entry.second.fd = -1; }
+        for (auto& entry : entries_) if (entry.second.fd >= 0) { ::close(entry.second.fd); entry.second.fd = -1; dir_fd_cache_open_count.fetch_sub(1, std::memory_order_relaxed); }
         entries_.clear();
+        seen_.clear();
         last_valid_ = false;
         last_fd_ = -1;
     }
     void invalidate(const char* path) {
         if (!path) return;
+        dir_fd_generation.fetch_add(1, std::memory_order_relaxed);
         const char* slash = std::strrchr(path, '/');
         if (!slash || slash == path || !slash[1]) return;
         const std::string_view parent(path, static_cast<std::size_t>(slash - path));
@@ -113,7 +133,7 @@ public:
         if (it != entries_.end() && it->second.parent.size() == parent.size() &&
             std::memcmp(it->second.parent.data(), parent.data(), parent.size()) == 0) {
             if (it->second.fd == last_fd_) { last_valid_ = false; last_fd_ = -1; }
-            if (it->second.fd >= 0) { ::close(it->second.fd); it->second.fd = -1; }
+            if (it->second.fd >= 0) { ::close(it->second.fd); it->second.fd = -1; dir_fd_cache_open_count.fetch_sub(1, std::memory_order_relaxed); }
             entries_.erase(it);
         }
     }
@@ -157,15 +177,19 @@ public:
         // Record first sighting without paying an open; only parents seen twice
         // are promoted. Cap the sighting table so an all-unique tree allocates
         // bounded memory and then takes the ordinary path every time.
-        if (seen_.size() >= 2048) return {};
+        if (seen_.size() >= 2048) seen_.clear();
         auto [it, inserted] = seen_.emplace(h, static_cast<unsigned char>(1));
         if (inserted) return {};
         if (it->second < 2) it->second = 2;
+        if (entries_.size() >= 128) return {};
+        if (dir_fd_cache_open_count.fetch_add(1, std::memory_order_relaxed) >= dir_fd_cache_open_budget()) {
+            dir_fd_cache_open_count.fetch_sub(1, std::memory_order_relaxed);
+            return {};
+        }
         int fd;
         do fd = ::open(std::string(parent).c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
         while (fd < 0 && errno == EINTR);
-        if (fd < 0) return {};
-        if (entries_.size() >= 64) evict_one();
+        if (fd < 0) { dir_fd_cache_open_count.fetch_sub(1, std::memory_order_relaxed); return {}; }
         entries_.emplace(h, CachedDirFd{std::string(parent), fd, ++clock_});
         remember_last(std::string(parent), fd);
         return {fd, slash + 1};
@@ -176,16 +200,6 @@ private:
         last_parent_.assign(parent.data(), parent.size());
         last_fd_ = fd;
         last_valid_ = true;
-    }
-    void evict_one() {
-        auto victim = entries_.end();
-        for (auto it = entries_.begin(); it != entries_.end(); ++it)
-            if (victim == entries_.end() || it->second.last_used < victim->second.last_used) victim = it;
-        if (victim != entries_.end()) {
-            if (victim->second.fd == last_fd_) { last_valid_ = false; last_fd_ = -1; }
-            if (victim->second.fd >= 0) { ::close(victim->second.fd); victim->second.fd = -1; }
-            entries_.erase(victim);
-        }
     }
     std::unordered_map<std::uint64_t, CachedDirFd> entries_;
     std::unordered_map<std::uint64_t, unsigned char> seen_;

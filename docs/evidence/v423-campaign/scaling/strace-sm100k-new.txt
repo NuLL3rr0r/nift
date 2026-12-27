@@ -1,0 +1,44 @@
+NIFT_AUTH_FAST_STATS path=fast pages=100000 delta_entries=0
+strace: Process 18496 attached
+strace: Process 18497 attached
+strace: Process 18498 attached
+strace: Process 18499 attached
+strace: Process 18500 attached
+strace: Process 18501 attached
+% time     seconds  usecs/call     calls    errors syscall
+------ ----------- ----------- --------- --------- ----------------
+ 74.30   13.656661          65    207029        49 newfstatat
+ 25.23    4.637028     1545676         3           futex
+  0.31    0.056708         128       441        32 openat
+  0.07    0.012664          31       408           close
+  0.03    0.004929         164        30           madvise
+  0.02    0.004306         195        22           munmap
+  0.02    0.002797          59        47           mmap
+  0.01    0.001661          66        25           rt_sigprocmask
+  0.01    0.000948          39        24           mprotect
+  0.00    0.000684         114         6           clone3
+  0.00    0.000527          75         7           rseq
+  0.00    0.000267         133         2           renameat
+  0.00    0.000240          34         7           set_robust_list
+  0.00    0.000177          35         5           flock
+  0.00    0.000172           8        20           fstat
+  0.00    0.000112          10        11           read
+  0.00    0.000111          27         4           write
+  0.00    0.000106         106         1           rename
+  0.00    0.000084          42         2           getdents64
+  0.00    0.000078          13         6           pread64
+  0.00    0.000054          54         1           unlink
+  0.00    0.000043          14         3         3 ioctl
+  0.00    0.000025          12         2           getpid
+  0.00    0.000023           5         4           brk
+  0.00    0.000011          11         1           set_tid_address
+  0.00    0.000010          10         1           prlimit64
+  0.00    0.000009           9         1           rt_sigaction
+  0.00    0.000009           9         1           arch_prctl
+  0.00    0.000006           3         2           fsync
+  0.00    0.000000           0         1         1 access
+  0.00    0.000000           0         1           execve
+  0.00    0.000000           0         1           getcwd
+  0.00    0.000000           0         1           getrandom
+------ ----------- ----------- --------- --------- ----------------
+100.00   18.380450          88    208120        85 total

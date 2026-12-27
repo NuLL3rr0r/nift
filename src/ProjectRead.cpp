@@ -4145,3 +4145,115 @@ bool discover_target_hooks(const fs::path& root, const Config& config,
 }
 
 } // namespace project_read
+
+#ifndef _WIN32
+namespace project_read {
+bool validate_tracked_cache_source(const fs::path& root, const Config& config,
+                                   TrackedCacheSource& out) {
+    out = TrackedCacheSource{};
+    std::string fast_content_dir, fast_output_dir;
+    if (!simple_dir_string(config.content_dir, fast_content_dir) ||
+        !simple_dir_string(config.output_dir, fast_output_dir)) return false;
+    if (!recover_tracking_transaction(root)) return false;
+    TrackingLock tracking_read_lock;
+    if (!tracking_mutation_lock_held && !tracking_read_lock.acquire(root, false, true)) return false;
+    if (filesystem::path_exists(root / ".nift/public/tracked-overlay.bin")) return false;
+    const fs::path source_path = root / ".nift/tracked.json";
+    const SourceStamp stamp = source_stamp_of(source_path);
+    if (!stamp.valid) return false;
+    const fs::path cache_path = root / ".nift/public/tracked-cache.bin";
+    int fd;
+    do fd = ::open(cache_path.c_str(), O_RDONLY | O_CLOEXEC);
+    while (fd < 0 && errno == EINTR);
+    if (fd < 0) return false;
+    struct stat st{};
+    if (::fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) ||
+        st.st_size < static_cast<off_t>(kTrackedCacheV3HeaderSize)) { ::close(fd); return false; }
+    std::array<unsigned char, kTrackedCacheV3HeaderSize> header{};
+    std::size_t header_read = 0;
+    while (header_read < header.size()) {
+        const ssize_t n = ::pread(fd, header.data() + header_read, header.size() - header_read, static_cast<off_t>(header_read));
+        if (n < 0 && errno == EINTR) continue;
+        if (n <= 0) { ::close(fd); return false; }
+        header_read += static_cast<std::size_t>(n);
+    }
+    struct CloseFd { int fd; ~CloseFd() { if (fd >= 0) ::close(fd); } } close_fd{fd};
+    if (std::memcmp(header.data(), kTrackedCacheMagic, 16) != 0) return false;
+    auto get32 = [&](std::size_t at) { std::uint32_t v = 0; std::memcpy(&v, header.data() + at, 4); return v; };
+    auto get64 = [&](std::size_t at) { std::uint64_t v = 0; std::memcpy(&v, header.data() + at, 8); return v; };
+    auto geti64 = [&](std::size_t at) { std::int64_t v = 0; std::memcpy(&v, header.data() + at, 8); return v; };
+    const std::uint32_t cache_version = get32(16);
+    if (cache_version != kTrackedCacheVersionV5 && cache_version != kTrackedCacheVersionV6) return false;
+    const bool legacy_v5 = cache_version == kTrackedCacheVersionV5;
+    const std::uint64_t stored_source_hash = get64(24);
+    const std::uint64_t stored_config_hash = get64(32);
+    const std::uint64_t stored_size = get64(40);
+    const std::uint32_t count = get32(48);
+    const std::uint32_t template_count = get32(52);
+    const std::uint64_t stored_source_digest = get64(120);
+    const std::uint64_t cache_generation_ns =
+        (static_cast<std::uint64_t>(get32(92)) << 32) | static_cast<std::uint64_t>(get32(76));
+    if (cache_generation_ns > current_unix_ns() + 86400000000000ull) return false;
+    if (stored_config_hash != tracked_config_hash(config) ||
+        stored_size != stamp.size || count < large_project_threshold() || count > (1u << 27) ||
+        template_count > (1u << 20) ||
+        geti64(64) != stamp.mtime_seconds || get32(72) != stamp.mtime_nanoseconds ||
+        geti64(80) != stamp.ctime_seconds || get32(88) != stamp.ctime_nanoseconds ||
+        (stamp.mtime_nanoseconds == 0 && stamp.ctime_nanoseconds == 0)) return false;
+    if (stored_source_digest == 0) return false;
+    const bool force_full_validation = tracked_full_validation_forced();
+    const bool stats_enabled = [] {
+        const char* value = std::getenv("NIFT_TRACKED_STATS");
+        return value && *value && std::string(value) != "0";
+    }();
+    const std::uint64_t source_latest_ns = stamp_latest_ns(stamp);
+    bool metadata_settled = false;
+    if (!force_full_validation) {
+        if (cache_generation_ns > 0 && cache_generation_ns > source_latest_ns &&
+            cache_generation_ns - source_latest_ns > kTrackedValidationRaceWindowNs) {
+            metadata_settled = true;
+        } else {
+            const auto witness = read_tracked_validation(root);
+            if (witness_matches(witness, stamp, stored_source_digest) &&
+                witness.validated_at_ns > source_latest_ns &&
+                witness.validated_at_ns - source_latest_ns > kTrackedValidationRaceWindowNs) {
+                metadata_settled = true;
+            }
+        }
+    }
+    if (!metadata_settled) {
+        const std::uint64_t actual_digest = legacy_v5
+            ? source_digest_from_file_legacy(source_path, stamp.size)
+            : source_digest_from_file(source_path, stamp.size);
+        if (actual_digest == 0 || actual_digest != stored_source_digest) {
+            if (stats_enabled) std::fprintf(stderr, "NIFT_TRACKED_STATS validation=full-digest-mismatch\n");
+            return false;
+        }
+        const std::uint64_t now_ns = current_unix_ns();
+        if (now_ns > source_latest_ns && now_ns - source_latest_ns > kTrackedValidationRaceWindowNs)
+            write_tracked_validation(root, stored_source_digest, stamp, now_ns);
+        if (stats_enabled) std::fprintf(stderr, "NIFT_TRACKED_STATS validation=full-digest\n");
+    } else if (stats_enabled) {
+        std::fprintf(stderr, "NIFT_TRACKED_STATS validation=metadata-fast-path\n");
+    }
+    if (!same_source_stamp(stamp, source_stamp_of(source_path))) return false;
+    out.source_hash = stored_source_hash;
+    out.config_hash = stored_config_hash;
+    out.source_size = stored_size;
+    out.source_digest = stored_source_digest;
+    out.mtime_seconds = stamp.mtime_seconds;
+    out.mtime_nanoseconds = stamp.mtime_nanoseconds;
+    out.ctime_seconds = stamp.ctime_seconds;
+    out.ctime_nanoseconds = stamp.ctime_nanoseconds;
+    out.tracked_count = count;
+    return true;
+}
+}
+#else
+namespace project_read {
+bool validate_tracked_cache_source(const fs::path&, const Config&, TrackedCacheSource& out) {
+    out = TrackedCacheSource{};
+    return false;
+}
+}
+#endif

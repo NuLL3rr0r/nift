@@ -9,9 +9,11 @@ certification run; final full-suite/CI and release gates are still outstanding.
 - Worktree: `/home/nick/Repositories/nift/v422-work/dev`
 - Branch: `v4.22-r6`
 - Base commit: `4f47369498bee44bf15e082c1a1b22917ea16815`
-- Current Linux candidate binary (after removal/overlay optimizations):
-  SHA-256 `f2baf800d0168d317da344327774e3f9603cef60a97f3aea0f7fe3e5055f1f18`
-- Linode candidate binary built from the same source:
+- Current Linux candidate binary (after global validation / directory-fd
+  optimizations): SHA-256 `9fa575157334754b8feac42bf07a08517ee355db55956fb463b28ae2dd95e40f`
+  (previous removal/overlay candidate `f2baf800…` is superseded)
+- Earlier Linode certification candidate binary (before the final
+  global-validation/directory-fd changes):
   SHA-256 `7514f69ad7db0cbe698d7350af92b66575e53ddd0bd0f8be2beff2b1f737585f`
 - Baseline v4.22.0 Linux binary:
   SHA-256 `75cc40eff01de50e73e8717c4a6832d718be72adf5049c2fba69b43e845e792d`;
@@ -27,6 +29,7 @@ certification run; final full-suite/CI and release gates are still outstanding.
 | Hybrid consolidation | `hybrid` now uses the metadata-filtered implementation; `hybrid-exp` is an alias. Stamping correctness tightened with pre-read metadata capture, directory bypass, verified refresh and stamp-version migration. |
 | Batch page additions | Default large-batch tracking no longer triggers full-registry materialization; 10M-entry local A/B: baseline 110.37 s for a 1,000-entry add after a 2,000-entry overlay vs candidate 60 ms; 5,000-entry add baseline exceeded 180 s vs candidate 240 ms. |
 | Certification/docs | Focused Linux/FreeBSD/sanitizer/warning/lint validation, two independent review rounds, website/repository docs updated. Full release certification and native macOS/Windows runs remain outstanding. |
+| Global incremental scaling | Directory-fd cache thrash fixed (256-shard Smithsonian workloads fell from 197,801 openat to 848 per 100k checks); authoritative global validation fast path avoids tracked-cache payload/vector materialisation for build/status. Controlled 1M synthetic no-op 4.70→1.77 s and RSS 282→114 MiB; 100k 0.51→0.26 s. Full 17M synthetic rerun remains outstanding (see `scaling/REPORT.md`). |
 
 VM templating remains opt-in and legacy remains the default renderer and default
 incremental mode (`modified`). No merge, commit, tag, publication or migration
@@ -290,6 +293,52 @@ the recommended mode for collaborative/cross-machine and agent workflows**,
 subject to the final release certification checklist; `modified` remains the
 default for local working trees, and `hash` remains available for
 unconditional content-hash validation.
+
+## 3.5 Global incremental scaling investigation (v4.23 workstream)
+
+Published full-corpus comparisons exposed a 12.7× settled no-op gap (NHM 7.20M:
+11.72 s; Smithsonian 17.36M: 149 s; linear expectation ~28 s). The detailed
+investigation, raw JSON and strace evidence are in
+`docs/evidence/v423-campaign/scaling/REPORT.md`.
+
+- **Root cause 1 — directory-fd cache thrash.** Smithsonian uses 256 shard
+  directories per route/context/output tree. The old 64-entry LRU evicted each
+  directory fd before reuse and did `openat`/`close` on nearly every unique
+  dependency check: 100k synthetic project = **197,801 `openat` / 197,767
+  `close`** before vs **848 / 814** after, with ~207k
+  `newfstatat` checks (207,029 before / 207,815 final). NHM's flat directories require only 81/47 for 200k
+  pages. This is an implementation scaling defect, not an inherent corpus cost.
+- **Root cause 2 — metadata working-set pressure.** Smithsonian agent metadata
+  is 1.46 GB tracked.json, 1.06 GB tracked-cache, 4.08 GB page-cache, 64.2 GB
+  contexts and 87.1 GB public outputs on a 16 GiB host. The old global path
+  read the full tracked-cache payload and materialised 17.36M TrackedInfo
+  objects plus strings; NHM's smaller registry/cache fits comfortably.
+- **Fix.** Directory-fd cache no longer evicts/opens when full and has an
+  explicit 768-fd process budget (128/thread) with path-stat fallback. A
+  read-only authoritative global validation fast path validates the tracked
+  source witness without loading the tracked-cache payload or building
+  TrackedInfo, streams page-cache records plus small delta overlays against
+  dependency metadata/output snapshots, and is shared by `build` and `status`.
+  Any dirty page, complex record, hook, overlay, strict/mode mismatch or
+  invalid cache falls back to the original full validator.
+- **Controlled results (g6-standard-6 shared-plan 6 vCPU/16 GiB Linode).** 1M synthetic
+  Smithsonian-shaped no-op **4.702→1.771 s** (2.65×) and RSS **282→114 MiB**;
+  status **4.350→1.777 s** and RSS **343→114 MiB**; 100k no-op **0.507→0.255 s**
+  and RSS **39→22 MiB**; 200k NHM-shaped no-op **0.41–0.51→0.255 s** and RSS
+  **82→34 MiB**. Cold 1M: 14.45→13.02 s; dirty one-page edit rebuilt exactly
+  one page (2.58 s fallback) then returned to fast no-op in 1.42–1.47 s.
+  cgroup `memory.max` sweeps 128 MiB–4 GiB showed new peak ~181 MB vs old
+  426 MB; 32/64 GiB and a full 17M synthetic re-render were not practical on
+  the available plan/time-box and remain required before claiming the
+  aspirational 30 s/60 s full-scale targets. Linear 1M→17.36M projection for
+  the new candidate is ~30.7 s (old linear ~81.6 s; observed old 149 s).
+- **Test coverage.** New `tests/v423_authoritative_fast.py` (30 checks) plus
+  re-run `v419_consolidated_metadata.py` (163), `v422_tracked_cache_compat.py`
+  (17), `v422_targeted_validation.py` (52), `v421_targeted_modes.py` (57),
+  `v421_portability.py` (30), `v422_tracking_overlay.py` (91),
+  `v422_tracking_registry.py` (29), `hybrid_exp.py` (111),
+  `v422_template_vm.py` (232): all PASS. Full release certification, exact
+  syscall-budget fixtures and full-scale reruns remain outstanding.
 
 ## 4. Validation
 

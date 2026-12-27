@@ -3660,23 +3660,29 @@ int run_cli(int argc, char** argv) {
     CommandTimer command_timer(timed_command);
 
     ProjectInfo project;
+    project.target_ = selected_platform;
     std::vector<std::string> early_target_names;
     bool early_targeted = false;
+    bool fast_global_allowed = command == "status" || command == "build";
     if (command == "build") {
         bool mode_flag = false, strict_requested = false;
         for (int i = 2; i < argc; ++i) {
             const std::string arg = argv[i];
-            if (arg == "--all" || arg == "--auto" || arg == "--repair") mode_flag = true;
-            else if (arg == "--strict") strict_requested = true;
+            if (arg == "--all" || arg == "--auto" || arg == "--repair") { mode_flag = true; fast_global_allowed = false; }
+            else if (arg == "--strict") { strict_requested = true; fast_global_allowed = false; }
             else if (!arg.empty() && arg[0] == '-') continue;
             else early_target_names.push_back(arg);
         }
         early_targeted = !mode_flag && !strict_requested && !early_target_names.empty();
+    } else if (command == "status") {
+        for (int i = 2; i < argc; ++i)
+            if (std::string(argv[i]) == "--strict") fast_global_allowed = false;
     }
     const bool tracking_mutate_command = command == "track" || command == "untrack" || command == "rm" || command == "del" ||
         command == "cp" || command == "copy" || command == "mv" || command == "move";
     if (!(early_targeted ? project.open_targeted(early_target_names)
                          : tracking_mutate_command ? project.open_for_tracking_mutations()
+                         : fast_global_allowed && project.open_authoritative_fast() ? true
                                                   : project.open())) return 1;
 
     if (command == "build") {
@@ -4525,6 +4531,15 @@ int run_cli(int argc, char** argv) {
                 std::vector<std::string> reasons;
             };
 
+            if (project.authoritative_fast_loaded()) {
+                if (project.authoritative_fast_validate()) {
+                    std::cout << console::heading("Nift status") << '\n';
+                    std::cout << console::good("✓") << " all " << project.tracked_count() << " tracked "
+                              << (project.tracked_count() == 1 ? "file is" : "files are") << " up to date\n";
+                    return 0;
+                }
+                if (!project.ensure_full_tracked_loaded()) return 1;
+            }
             std::vector<StatusEntry> pending;
             pending.reserve(project.tracked.size());
             if (project.tracked.size() < 2) {

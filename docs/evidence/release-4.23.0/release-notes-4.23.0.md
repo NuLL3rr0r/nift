@@ -42,6 +42,17 @@ templating remains opt-in.
   renderer (382 spaces where the previous VM produced 735). Exact-byte tests
   cover nested conditionals/loops, CRLF/tabs, repeated values and
   full/incremental/targeted/clean/strict builds.
+- **Global incremental validation scaling.** High-fan-out projects no longer
+  churn directory descriptors when more than 64 parent directories are reused
+  (Smithsonian 256-shard layouts: 197,801 `openat` checks per 100k synthetic
+  pages before, 848 after). `build` and `status` share a read-only
+  authoritative validation fast path that avoids loading the tracked-cache
+  payload and materialising `TrackedInfo` for clean `modified` projects; any
+  dirty/unsupported case falls back to the full validator. Controlled 1M
+  synthetic Smithsonian-shaped no-op fell from 4.70 s / 282 MiB to
+  1.77 s / 114 MiB; NHM-shaped 200k no-op 0.41–0.51 s to 0.255 s. Full
+  17.36M synthetic reruns and 32/64 GiB memory-limit measurements remain
+  outstanding (see `docs/evidence/v423-campaign/scaling/REPORT.md`).
 - **FreeBSD/POSIX whole-file hardening.** Regular-file reads used by parser
   observations, dependency hashing and FreeBSD stream helpers use validated
   POSIX descriptors, while special files remain on stream semantics. Focused

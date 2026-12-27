@@ -1,0 +1,48 @@
+strace: Process 22980 attached
+strace: Process 22981 attached
+strace: Process 22982 attached
+strace: Process 22983 attached
+strace: Process 22984 attached
+strace: Process 22985 attached
+strace: Process 22986 attached
+strace: Process 22987 attached
+strace: Process 22988 attached
+strace: Process 22989 attached
+strace: Process 22990 attached
+strace: Process 22991 attached
+% time     seconds  usecs/call     calls    errors syscall
+------ ----------- ----------- --------- --------- ----------------
+ 74.51   18.983487          47    400126        44 newfstatat
+ 25.35    6.459729      922818         7           futex
+  0.03    0.008718         145        60           madvise
+  0.03    0.006453         403        16           munmap
+  0.02    0.004405         314        14           read
+  0.01    0.003717          45        81        33 openat
+  0.01    0.003295          86        38           mprotect
+  0.01    0.001918         147        13           set_robust_list
+  0.01    0.001742         145        12           clone3
+  0.00    0.001250           8       148           brk
+  0.00    0.001181          24        49           rt_sigprocmask
+  0.00    0.000781          20        39           mmap
+  0.00    0.000712          15        47           close
+  0.00    0.000567          43        13           rseq
+  0.00    0.000367         367         1           execve
+  0.00    0.000121         121         1           renameat
+  0.00    0.000078           4        19           fstat
+  0.00    0.000038           9         4           pread64
+  0.00    0.000033          16         2           fsync
+  0.00    0.000028           7         4           flock
+  0.00    0.000022          22         1           unlink
+  0.00    0.000013          13         1         1 access
+  0.00    0.000010           5         2           write
+  0.00    0.000009           3         3         3 ioctl
+  0.00    0.000008           8         1           arch_prctl
+  0.00    0.000008           8         1           set_tid_address
+  0.00    0.000004           4         1           rt_sigaction
+  0.00    0.000000           0         1           getpid
+  0.00    0.000000           0         1           getcwd
+  0.00    0.000000           0         2           getdents64
+  0.00    0.000000           0         1           prlimit64
+  0.00    0.000000           0         1           getrandom
+------ ----------- ----------- --------- --------- ----------------
+100.00   25.478694          63    400710        81 total

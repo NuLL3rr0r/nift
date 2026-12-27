@@ -1,0 +1,49 @@
+strace: Process 23379 attached
+strace: Process 23380 attached
+strace: Process 23381 attached
+strace: Process 23382 attached
+strace: Process 23383 attached
+strace: Process 23384 attached
+strace: Process 23385 attached
+strace: Process 23386 attached
+strace: Process 23387 attached
+strace: Process 23388 attached
+strace: Process 23389 attached
+strace: Process 23390 attached
+% time     seconds  usecs/call     calls    errors syscall
+------ ----------- ----------- --------- --------- ----------------
+ 73.86   13.114484          63    207815        51 newfstatat
+ 25.42    4.514434      644919         7           futex
+  0.42    0.074756          88       848        32 openat
+  0.15    0.025896          31       814           close
+  0.06    0.009878         106        93           mprotect
+  0.02    0.004101         113        36           madvise
+  0.02    0.002969         212        14           munmap
+  0.01    0.002342          47        49           rt_sigprocmask
+  0.01    0.002195         182        12           clone3
+  0.01    0.001447          62        23           read
+  0.01    0.001096          27        40           mmap
+  0.01    0.000907          69        13           set_robust_list
+  0.00    0.000886          68        13           rseq
+  0.00    0.000276           9        29           brk
+  0.00    0.000210           6        33           fstat
+  0.00    0.000196          98         2           renameat
+  0.00    0.000086          28         3           write
+  0.00    0.000062          10         6           flock
+  0.00    0.000058           7         8           pread64
+  0.00    0.000051          25         2           getdents64
+  0.00    0.000038          19         2           fsync
+  0.00    0.000031          10         3         3 ioctl
+  0.00    0.000017           8         2           getpid
+  0.00    0.000014           7         2           getcwd
+  0.00    0.000007           7         1           set_tid_address
+  0.00    0.000006           6         1           arch_prctl
+  0.00    0.000005           5         1           rt_sigaction
+  0.00    0.000004           4         1           getrandom
+  0.00    0.000003           3         1           prlimit64
+  0.00    0.000000           0         1         1 access
+  0.00    0.000000           0         1           execve
+  0.00    0.000000           0         1           rename
+  0.00    0.000000           0         1           unlink
+------ ----------- ----------- --------- --------- ----------------
+100.00   17.756455          84    209878        87 total

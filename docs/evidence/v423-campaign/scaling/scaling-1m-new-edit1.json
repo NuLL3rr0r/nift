@@ -1,0 +1,48 @@
+{
+  "label": "sm1m-new-edit1",
+  "cmd": [
+    "/root/v423/bin/nift-v423-fast",
+    "build"
+  ],
+  "cwd": "/data/sm1m",
+  "env": {
+    "NIFT_INFO_PACK_THRESHOLD": "20000",
+    "NIFT_AUTH_FAST_STATS": "1",
+    "NIFT_VM_TEMPLATES": "0"
+  },
+  "rc": 0,
+  "wall_s": 2.583,
+  "user_s": 3.13,
+  "sys_s": 6.1,
+  "max_rss_kib": 339956,
+  "major_faults": 45,
+  "minor_faults": 77018,
+  "fs_inputs": 11416,
+  "fs_outputs": 72,
+  "voluntary_ctx": 157,
+  "involuntary_ctx": 118,
+  "sampled_peak_rss_kib": 1556,
+  "samples": 51,
+  "stdout_tail": "built r/00/0\n    \u21b3 dependency changed: content/r/00/0.html\n\ud83d\udce6 1 file rebuilt successfully\ntime taken: 2.544824 seconds\n",
+  "stderr_tail": "NIFT_AUTH_FAST_STATS path=fast pages=1000000 delta_entries=0\n",
+  "vm_delta": {
+    "pgmajfault": 45,
+    "pgfault": 77143,
+    "pgsteal_kswapd": 0,
+    "pgsteal_direct": 0,
+    "pgscan_kswapd": 0,
+    "pgscan_direct": 0,
+    "workingset_refault_file": 0,
+    "workingset_refault_anon": 0,
+    "workingset_activate_file": 0,
+    "workingset_activate_anon": 0
+  },
+  "meminfo_final": {
+    "MemTotal": 16376304,
+    "MemAvailable": 15474276,
+    "Cached": 298948,
+    "SwapCached": 940,
+    "Dirty": 88,
+    "Writeback": 0
+  }
+}

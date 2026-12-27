@@ -2,6 +2,7 @@
 #include "Types.h"
 
 #include <cstddef>
+#include <cstdint>
 #include <filesystem>
 #include <string>
 #include <vector>
@@ -100,5 +101,22 @@ bool tracking_conflict_lookup_names(const TrackedInfo& candidate,
 bool tracking_index_available(const std::filesystem::path& root, const Config& config);
 bool tracking_overlay_metadata_matches(const std::filesystem::path& root, const Config& config,
                                        std::size_t page_cache_count);
+struct TrackedCacheSource {
+    std::uint64_t source_hash = 0;
+    std::uint64_t config_hash = 0;
+    std::uint64_t source_size = 0;
+    std::uint64_t source_digest = 0;
+    std::int64_t mtime_seconds = 0;
+    std::uint32_t mtime_nanoseconds = 0;
+    std::int64_t ctime_seconds = 0;
+    std::uint32_t ctime_nanoseconds = 0;
+    std::uint32_t tracked_count = 0;
+};
+// Validate only the tracked-cache header and its tracked.json source witness,
+// without loading or checking the tracked-cache payload. Used by the
+// authoritative global-validation fast path; false means fall back to the full
+// tracked loader.
+bool validate_tracked_cache_source(const std::filesystem::path& root, const Config& config,
+                                   TrackedCacheSource& out);
 
 } // namespace project_read

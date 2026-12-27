@@ -1,0 +1,78 @@
+{
+  "label": "sm1m-new-cgroup-268435456",
+  "cmd": [
+    "/root/v423/bin/nift-v423-fast",
+    "build"
+  ],
+  "cwd": "/data/sm1m",
+  "env": {
+    "NIFT_INFO_PACK_THRESHOLD": "20000",
+    "NIFT_AUTH_FAST_STATS": "1",
+    "NIFT_VM_TEMPLATES": "0"
+  },
+  "rc": 0,
+  "wall_s": 1.98,
+  "user_s": 2.07,
+  "sys_s": 8.05,
+  "max_rss_kib": 117320,
+  "major_faults": 0,
+  "minor_faults": 4145,
+  "fs_inputs": 0,
+  "fs_outputs": 16,
+  "voluntary_ctx": 47,
+  "involuntary_ctx": 145,
+  "sampled_peak_rss_kib": 1560,
+  "samples": 39,
+  "stdout_tail": "\u2713 1000000 tracked files are up to date\ntime taken: 1.950304 seconds\n",
+  "stderr_tail": "NIFT_AUTH_FAST_STATS path=fast pages=1000000 delta_entries=0\n",
+  "cgroup": {
+    "limit_bytes": 268435456,
+    "peak_bytes": 181178368,
+    "sampled_peak_rss_kib": 176680,
+    "sampled_peak_anon_kib": 5564,
+    "sampled_peak_file_kib": 168832,
+    "events": {
+      "low": 0,
+      "high": 0,
+      "max": 659,
+      "oom": 0,
+      "oom_kill": 0,
+      "oom_group_kill": 0
+    },
+    "stat_final": {
+      "anon": 0,
+      "file": 172888064,
+      "kernel": 438272,
+      "slab": 411224,
+      "pagetables": 0,
+      "pgmajfault": 363,
+      "pgfault": 20234,
+      "workingset_refault_file": 57593,
+      "workingset_refault_anon": 0,
+      "workingset_activate_file": 46403,
+      "workingset_activate_anon": 0,
+      "file_dirty": 32768,
+      "file_writeback": 0
+    }
+  },
+  "vm_delta": {
+    "pgmajfault": 0,
+    "pgfault": 4359,
+    "pgsteal_kswapd": 0,
+    "pgsteal_direct": 0,
+    "pgscan_kswapd": 0,
+    "pgscan_direct": 0,
+    "workingset_refault_file": 0,
+    "workingset_refault_anon": 0,
+    "workingset_activate_file": 0,
+    "workingset_activate_anon": 0
+  },
+  "meminfo_final": {
+    "MemTotal": 16376304,
+    "MemAvailable": 15045720,
+    "Cached": 2212792,
+    "SwapCached": 940,
+    "Dirty": 15724,
+    "Writeback": 0
+  }
+}

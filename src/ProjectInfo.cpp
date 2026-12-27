@@ -500,6 +500,66 @@ bool pack_delta_base_identity(const fs::path& root, std::uint64_t& total_size, s
     return true;
 }
 
+constexpr char kAuthFastMagic[16] = {'N','I','F','T','A','U','T','H','F','A','S','T','1',0,0,0};
+constexpr std::size_t kAuthFastSize = 16 + 2*4 + 14*8;
+struct AuthFastSidecar {
+    char magic[16]{};
+    std::uint32_t version = 1;
+    std::uint32_t reserved = 0;
+    std::uint64_t page_header_hash = 0;
+    std::uint64_t page_payload_hash = 0;
+    std::uint64_t delta_hash = 0;
+    std::uint64_t delta_size = 0;
+    std::uint64_t source_hash = 0;
+    std::uint64_t config_hash = 0;
+    std::uint64_t source_size = 0;
+    std::uint64_t source_digest = 0;
+    std::uint64_t tracked_count = 0;
+    std::uint64_t config_fingerprint = 0;
+    std::uint64_t mtime_seconds = 0;
+    std::uint64_t ctime_seconds = 0;
+    std::uint64_t times = 0;
+    std::uint64_t checksum = 0;
+};
+static_assert(sizeof(AuthFastSidecar) == kAuthFastSize, "authoritative fast sidecar layout");
+fs::path auth_fast_path(const fs::path& root) { return root / ".nift/public/authoritative-fast.bin"; }
+std::uint64_t auth_fast_checksum(AuthFastSidecar value) {
+    value.checksum = 0;
+    return filesystem::hash_bytes(std::string(reinterpret_cast<const char*>(&value), sizeof(value)));
+}
+void append_fp(std::string& out, std::string_view value) {
+    const std::uint64_t size = value.size();
+    out.append(reinterpret_cast<const char*>(&size), sizeof(size));
+    out.append(value);
+}
+std::uint64_t auth_config_fingerprint(const Config& config, const std::string& target) {
+    std::string blob;
+    append_fp(blob, config.content_dir); append_fp(blob, config.content_ext);
+    append_fp(blob, config.output_dir); append_fp(blob, config.output_ext);
+    append_fp(blob, config.default_template); append_fp(blob, config.incremental_mode);
+    append_fp(blob, nift::flags::resolved_template_engine(config.template_engine));
+    append_fp(blob, target);
+    const char opt = config.optional_content ? '1' : '0';
+    append_fp(blob, std::string_view(&opt, 1));
+    const char strict = config.strict_values ? '1' : '0';
+    append_fp(blob, std::string_view(&strict, 1));
+    for (const auto& value : config.minify_exts) append_fp(blob, value);
+    for (const auto& [key, value] : config.contracts) { append_fp(blob, key); append_fp(blob, value); }
+    for (const auto& value : config.schema_files) append_fp(blob, value);
+    for (const auto& value : config.taxonomy_files) append_fp(blob, value);
+    for (const auto& [key, value] : config.build_hooks) { append_fp(blob, key); append_fp(blob, value); }
+    append_fp(blob, std::to_string(minify::format_version));
+    return filesystem::hash_bytes(blob);
+}
+bool read_auth_fast_sidecar(const fs::path& root, AuthFastSidecar& out) {
+    auto bytes = filesystem::read_file_checked(auth_fast_path(root));
+    if (!bytes || bytes->size() != sizeof(AuthFastSidecar)) return false;
+    std::memcpy(&out, bytes->data(), sizeof(out));
+    if (std::memcmp(out.magic, kAuthFastMagic, sizeof(out.magic)) != 0 ||
+        out.version != 1 || out.reserved != 0 || out.checksum != auth_fast_checksum(out)) return false;
+    return true;
+}
+
 // Reads complete, checksum-valid delta entries. A missing file is empty and
 // clean; a corrupt header or trailing partial entry stops at the last valid
 // boundary and reports the file as unclean (so the next append heals it).
@@ -1166,9 +1226,9 @@ void ProjectInfo::ensure_info_pack_loaded() const {
 #ifndef _WIN32
     if (!witness_valid) write_page_cache_witness(root, st, h.header_hash, h.payload_hash);
 #endif
-    cache->aligned = h.sequence_hash == compact_sequence_hash(
+    cache->aligned = !authoritative_fast_loaded_ && h.sequence_hash == compact_sequence_hash(
         tracked, (h.reserved & CompactCache::kHeaderGenericSequence) != 0);
-    if (!cache->aligned) {
+    if (!authoritative_fast_loaded_ && !cache->aligned) {
         std::size_t capacity = 1;
         while (capacity < static_cast<std::size_t>(h.tracked_count) * 2) capacity <<= 1;
         if (capacity > (1ull << 30)) return;
@@ -1193,8 +1253,11 @@ void ProjectInfo::ensure_info_pack_loaded() const {
 void ProjectInfo::load_pack_delta_entries() const {
     if (!compact_cache_) return;
     CompactCache& cache = *compact_cache_.get();
+    compact_delta_clean_ = true;
     std::vector<std::string> payloads;
-    read_pack_delta_entries(root, payloads, nullptr, cache.header.total_size, cache.header.payload_hash);
+    std::error_code delta_ec;
+    if (fs::exists(pack_delta_path(root), delta_ec) && !delta_ec)
+        read_pack_delta_entries(root, payloads, &compact_delta_clean_, cache.header.total_size, cache.header.payload_hash);
     for (auto& payload : payloads) {
         auto stored = std::make_unique<std::string>(std::move(payload));
         std::size_t pos = 0;
@@ -1217,6 +1280,7 @@ void ProjectInfo::load_pack_delta_entries() const {
 void ProjectInfo::reset_info_pack() const {
     std::lock_guard<std::mutex> lock(info_pack_mutex_);
     compact_cache_.reset();
+    compact_delta_clean_ = true;
     info_pack_checked_ = false;
 }
 
@@ -1699,6 +1763,108 @@ bool ProjectInfo::open() { return open_impl(nullptr); }
 
 bool ProjectInfo::open_targeted(const std::vector<std::string>& names) { return open_impl(&names); }
 
+bool ProjectInfo::open_authoritative_fast() {
+    lightweight_tracking_ = false;
+    filesystem::clear_thread_dir_fd_cache();
+    root = find_project_root();
+    if (root.empty()) return false;
+    hybrid_stats_enabled_ = std::getenv("NIFT_HYBRID_STATS") != nullptr;
+    if (const char* configured_root = std::getenv("NIFT_FS_ROOT"); configured_root && *configured_root)
+        fs_root_boundary_.assign(configured_root);
+    else
+        fs_root_boundary_.clear();
+    partial_tracked_.store(false, std::memory_order_release);
+    total_tracked_count_ = 0;
+    authoritative_fast_loaded_ = false;
+    authoritative_metadata_ = false;
+    {
+        std::lock_guard<std::mutex> lock(lazy_lookup_mutex_);
+        lazy_lookup_cache_.clear();
+    }
+    // Small/non-authoritative projects are the common hot path for status and
+    // no-op builds; avoid even reading config twice when no authoritative
+    // marker exists (the full open below reports config errors once).
+    if (!filesystem::path_exists(root / ".nift/public/authoritative-metadata")) return false;
+    auto fail = [&]() -> bool {
+        authoritative_fast_loaded_ = false;
+        authoritative_metadata_ = false;
+        partial_tracked_.store(false, std::memory_order_release);
+        total_tracked_count_ = 0;
+        tracked.clear();
+        reset_info_pack();
+        return false;
+    };
+    if (!load_config()) return fail();
+    if (filesystem::path_exists(root / ".nift/.watch/watched.json")) return fail();
+    if (!watch_->load(root) || !watch_->directories.empty()) return fail();
+    if (config.strict_values || config.incremental_mode != "modified" ||
+        !fs_root_boundary_.empty() || fast_content_dir_.empty() || fast_output_dir_.empty())
+        return fail();
+    const fs::path marker = root / ".nift/public/authoritative-metadata";
+    if (!filesystem::path_exists(marker)) return fail();
+    auto marker_bytes = filesystem::read_file_checked(marker);
+    if (!marker_bytes || *marker_bytes != "NIFT authoritative metadata v1\n") return fail();
+    if (filesystem::path_exists(root / ".nift/.unfinished")) return fail();
+    if (filesystem::path_exists(pack_delta_path(root))) {
+        // A delta is validated below, but only reasonably small append sets
+        // qualify; larger ones fall back to the full tracked loader.
+        std::error_code dec;
+        const auto delta_size = fs::file_size(pack_delta_path(root), dec);
+        if (dec || delta_size > (64ull << 20)) return fail();
+    }
+    std::size_t packed_count = 0;
+    bool packed_authoritative = false;
+    if (!packed_metadata_header_for_targets(packed_count, packed_authoritative) ||
+        !packed_authoritative || packed_count < info_pack_threshold()) return fail();
+    total_tracked_count_ = packed_count;
+    partial_tracked_.store(true, std::memory_order_release);
+    authoritative_metadata_ = true;
+    authoritative_fast_loaded_ = true;
+    ensure_info_pack_loaded();
+    if (!compact_cache_ || !compact_cache_->authoritative ||
+        compact_cache_->header.append_size != 0 ||
+        compact_cache_->header.tracked_count != total_tracked_count_ ||
+        !compact_delta_clean_)
+        return fail();
+    if (compact_cache_->append_entries.size() > 100000) return fail();
+    ensure_dir_snapshot_loaded();
+    if (!dir_snapshot_loaded_ || dir_snapshot_.empty()) return fail();
+    {
+        std::unordered_set<std::string> failed;
+        if (!read_failed_list(failed_pages_path(), failed) || !failed.empty()) return fail();
+        failed_pages_.clear();
+        failed_pages_dirty_ = false;
+    }
+    AuthFastSidecar side{};
+    if (!read_auth_fast_sidecar(root, side)) return fail();
+    const auto& header = compact_cache_->header;
+    if (side.page_header_hash != header.header_hash || side.page_payload_hash != header.payload_hash ||
+        side.tracked_count != header.tracked_count ||
+        side.config_fingerprint != auth_config_fingerprint(config, target_)) return fail();
+    project_read::TrackedCacheSource source;
+    if (!project_read::validate_tracked_cache_source(root, config, source)) return fail();
+    if (side.source_hash != source.source_hash || side.config_hash != source.config_hash ||
+        side.source_size != source.source_size || side.source_digest != source.source_digest ||
+        side.tracked_count != source.tracked_count ||
+        side.mtime_seconds != static_cast<std::uint64_t>(source.mtime_seconds) ||
+        side.ctime_seconds != static_cast<std::uint64_t>(source.ctime_seconds) ||
+        side.times != (static_cast<std::uint64_t>(source.mtime_nanoseconds) |
+                       (static_cast<std::uint64_t>(source.ctime_nanoseconds) << 32))) return fail();
+    std::uint64_t delta_hash = 0;
+    std::uint64_t delta_size = 0;
+    if (filesystem::path_exists(pack_delta_path(root))) {
+        auto bytes = filesystem::read_file_checked(pack_delta_path(root));
+        if (!bytes || bytes->size() > (64ull << 20)) return fail();
+        delta_size = bytes->size();
+        delta_hash = filesystem::hash_bytes(*bytes);
+    }
+    if (side.delta_hash != delta_hash || side.delta_size != delta_size) return fail();
+    if (const char* stats = std::getenv("NIFT_AUTH_FAST_STATS"); stats && *stats && std::string(stats) != "0")
+        std::fprintf(stderr, "NIFT_AUTH_FAST_STATS path=fast pages=%zu delta_entries=%zu\n",
+                     total_tracked_count_, compact_cache_->append_entries.size());
+    return true;
+}
+
 bool ProjectInfo::open_impl(const std::vector<std::string>* target_names) {
     lightweight_tracking_ = false;
     filesystem::clear_thread_dir_fd_cache();
@@ -1803,6 +1969,10 @@ bool ProjectInfo::ensure_full_tracked_loaded() const {
     auto* self = const_cast<ProjectInfo*>(this);
     self->retired_tracked_storage_.push_back(std::make_unique<std::vector<TrackedInfo>>(std::move(self->tracked)));
     self->tracked = std::vector<TrackedInfo>{};
+    if (self->authoritative_fast_loaded_) {
+        self->authoritative_fast_loaded_ = false;
+        self->reset_info_pack();
+    }
     if (!self->load_tracking()) return false;
     self->partial_tracked_ = false;
     self->total_tracked_count_ = self->tracked.size();
@@ -1831,12 +2001,17 @@ bool ProjectInfo::activate_authoritative_metadata(bool cleanup_required) {
 void ProjectInfo::retire_authoritative_metadata_if_disabled() {
     if (info_pack_enabled() && !config.strict_values) return;
     std::error_code ec;
+    bool retired = false;
     const fs::path marker = root / ".nift/public/authoritative-metadata";
-    if (filesystem::path_exists(marker)) filesystem::remove_owned_file(marker);
+    if (filesystem::path_exists(marker)) { filesystem::remove_owned_file(marker); retired = true; }
     const fs::path db = root / ".nift/public/page-cache.bin";
-    if (filesystem::path_exists(db)) filesystem::remove_owned_file(db);
+    if (filesystem::path_exists(db)) { filesystem::remove_owned_file(db); retired = true; }
     const fs::path delta = pack_delta_path(root);
-    if (filesystem::path_exists(delta)) filesystem::remove_owned_file(delta);
+    if (filesystem::path_exists(delta)) { filesystem::remove_owned_file(delta); retired = true; }
+    if (retired) {
+        std::error_code side_ec;
+        fs::remove(auth_fast_path(root), side_ec);
+    }
     authoritative_metadata_ = false;
     fresh_metadata_ = false;
     converted_authoritative_ = false;
@@ -1848,6 +2023,50 @@ bool ProjectInfo::finalize_authoritative_metadata() {
     const fs::path marker = root / ".nift/public/authoritative-metadata";
     if (!filesystem::write_file(marker, "NIFT authoritative metadata v1\n")) return false;
     converted_authoritative_ = false;
+    (void)write_authoritative_fast_sidecar();
+    return true;
+}
+
+bool ProjectInfo::write_authoritative_fast_sidecar() const {
+    const fs::path path = auth_fast_path(root);
+    auto discard = [&]() -> bool {
+        std::error_code ec;
+        fs::remove(path, ec);
+        return true;
+    };
+    if (!authoritative_metadata_ || !compact_cache_ || !compact_cache_->authoritative ||
+        compact_cache_->header.append_size != 0 || !compact_delta_clean_) return discard();
+    project_read::TrackedCacheSource source;
+    if (!project_read::validate_tracked_cache_source(root, config, source)) return discard();
+    if (source.tracked_count != compact_cache_->header.tracked_count) return discard();
+    AuthFastSidecar side{};
+    std::memcpy(side.magic, kAuthFastMagic, sizeof(side.magic));
+    side.version = 1;
+    side.page_header_hash = compact_cache_->header.header_hash;
+    side.page_payload_hash = compact_cache_->header.payload_hash;
+    side.source_hash = source.source_hash;
+    side.config_hash = source.config_hash;
+    side.source_size = source.source_size;
+    side.source_digest = source.source_digest;
+    side.tracked_count = source.tracked_count;
+    side.config_fingerprint = auth_config_fingerprint(config, target_);
+    side.mtime_seconds = static_cast<std::uint64_t>(source.mtime_seconds);
+    side.ctime_seconds = static_cast<std::uint64_t>(source.ctime_seconds);
+    side.times = static_cast<std::uint64_t>(source.mtime_nanoseconds) |
+                 (static_cast<std::uint64_t>(source.ctime_nanoseconds) << 32);
+    if (filesystem::path_exists(pack_delta_path(root))) {
+        auto bytes = filesystem::read_file_checked(pack_delta_path(root));
+        if (!bytes || bytes->size() > (64ull << 20)) return discard();
+        side.delta_size = bytes->size();
+        side.delta_hash = filesystem::hash_bytes(*bytes);
+    }
+    side.checksum = auth_fast_checksum(side);
+    std::string bytes(reinterpret_cast<const char*>(&side), sizeof(side));
+    const fs::path temp = path.string() + ".tmp";
+    if (!filesystem::write_file(temp, bytes)) return discard();
+    std::error_code ec;
+    fs::rename(temp, path, ec);
+    if (ec) { fs::remove(temp, ec); return discard(); }
     return true;
 }
 
@@ -4320,6 +4539,98 @@ std::vector<std::string> ProjectInfo::build_reasons(const TrackedInfo& info, Dep
     return build_reasons_json(info, cache, record_hybrid_refresh);
 }
 
+bool ProjectInfo::authoritative_fast_validate() {
+#ifndef _WIN32
+    if (!authoritative_fast_loaded_ || !compact_cache_ || !compact_cache_->authoritative) return false;
+    if (!failed_pages_.empty() || failed_pages_dirty_ || !compact_delta_clean_) return false;
+    const CompactCache& cc = *compact_cache_;
+    if (cc.header.append_size != 0 || cc.header.tracked_count != total_tracked_count_) return false;
+    const std::uint64_t empty_generic = compact_hooks_hash(std::string_view{}, true);
+    const std::uint64_t empty_legacy = compact_hooks_hash(std::string_view{}, false);
+    auto relative_from_name = [&](std::string_view name, const std::string& directory,
+                                  const std::string& extension, std::string& out) -> bool {
+        if (directory.empty() || extension.empty()) return false;
+        out.clear();
+        if (name == "/") { out = directory + "index" + extension; return true; }
+        if (name.empty()) return false;
+        if (name.back() == '/') { out.reserve(directory.size() + name.size() + 5 + extension.size());
+            if (!simple_relative_path_view(name, true)) return false;
+            out = directory; out.append(name); out += "index"; out += extension; return true; }
+        if (!simple_relative_path_view(name)) return false;
+        out.reserve(directory.size() + name.size() + extension.size());
+        out = directory; out.append(name); out += extension;
+        return true;
+    };
+    auto check_entry = [&](const CompactCache::Entry& entry, DependencyStatusCache* cache) -> bool {
+        if ((entry.flags() & CompactCache::kComplex) != 0) return false;
+        const bool generic = (entry.flags() & CompactCache::kGenericHash) != 0;
+        if (entry.hooks_hash() != (generic ? empty_generic : empty_legacy)) return false;
+        const std::string_view name = entry.record ? cc.string(entry.record->name_id)
+            : std::string_view(entry.raw->name, entry.raw->name_length);
+        std::string content_rel, output_rel;
+        if (!relative_from_name(name, fast_content_dir_, config.content_ext, content_rel) ||
+            !relative_from_name(name, fast_output_dir_, config.output_ext, output_rel)) return false;
+        if (!output_parent_checked(relative_parent_view(output_rel), cache)) return false;
+        if (!content_parent_skip_user_dependencies(relative_parent_view(content_rel), cache)) return false;
+        bool ok = true;
+        cc.for_each_absent(entry, [&](std::string_view path) {
+            if (ok && observed_path_exists(path, cache, true)) ok = false;
+        });
+        if (!ok) return false;
+        cc.for_each_dep(entry, [&](std::string_view value) {
+            if (!ok) return;
+            if (value == ".nift/project.fingerprint" || value == ".nift/hierarchy.fingerprint") { ok = false; return; }
+            const auto status = cached_dependency_status(value, cache, true);
+            if (!status.exists || status.error) { ok = false; return; }
+            if (status.mtime.seconds > entry.mtime_seconds() ||
+                (status.mtime.seconds == entry.mtime_seconds() &&
+                 status.mtime.nanoseconds >= entry.mtime_nanoseconds())) ok = false;
+        });
+        if (!ok) return false;
+        cc.for_each_req(entry, [&](std::string_view value) {
+            if (!ok) return;
+            const auto status = cached_dependency_status(value, cache, true);
+            if (!status.exists || status.error) ok = false;
+        });
+        return ok;
+    };
+    DependencyStatusCache delta_cache;
+    for (const auto& item : cc.append_entries) {
+        CompactCache::Entry entry;
+        entry.raw = &item.second;
+        if (!check_entry(entry, &delta_cache)) return false;
+    }
+    const unsigned hardware = std::max(1u, std::thread::hardware_concurrency());
+    std::size_t thread_count = config.build_threads < 0
+        ? static_cast<std::size_t>(-static_cast<long long>(config.build_threads)) * hardware
+        : (config.build_threads == 0 ? hardware : static_cast<std::size_t>(config.build_threads));
+    thread_count = std::max<std::size_t>(1, std::min<std::size_t>(thread_count, cc.header.tracked_count));
+    std::atomic<bool> bad{false};
+    std::vector<std::thread> workers;
+    workers.reserve(thread_count);
+    for (std::size_t t = 0; t < thread_count; ++t) {
+        const std::size_t begin = (cc.header.tracked_count * t) / thread_count;
+        const std::size_t end = (cc.header.tracked_count * (t + 1)) / thread_count;
+        workers.emplace_back([&, begin, end] {
+            DependencyStatusCache cache;
+            for (std::size_t index = begin; index < end; ++index) {
+                if (bad.load(std::memory_order_relaxed)) break;
+                const CompactCache::Record& rec = cc.records[index];
+                if (!cc.append_entries.empty() && cc.append_entries.find(cc.string(rec.name_id)) != cc.append_entries.end()) continue;
+                CompactCache::Entry entry;
+                entry.record = &rec;
+                if (!check_entry(entry, &cache)) { bad.store(true, std::memory_order_relaxed); break; }
+                if ((index - begin + 1) % 4096 == 0) release_pack_record_range(index + 1 - 4096, 4096);
+            }
+        });
+    }
+    for (auto& worker : workers) worker.join();
+    return !bad.load();
+#else
+    return false;
+#endif
+}
+
 std::vector<std::string> ProjectInfo::build_reasons_json(const TrackedInfo& info, DependencyStatusCache* cache, bool record_hybrid_refresh) const {
     std::vector<std::string> reasons;
     bool hybrid_metadata_refresh = false;
@@ -5988,8 +6299,11 @@ int ProjectInfo::build_all(bool force, bool explain, bool repair) {
 }
 
 int ProjectInfo::build_all_owned(ProjectOwnership& ownership, bool force, bool explain, bool repair) {
-    if (partial_tracked_ && !ensure_full_tracked_loaded()) {
+    if (partial_tracked_ && !authoritative_fast_loaded_ && !ensure_full_tracked_loaded()) {
         return finish_if_epoch_complete(ownership, 1, repair);
+    }
+    if (authoritative_fast_loaded_ && (force || repair)) {
+        if (!ensure_full_tracked_loaded()) return finish_if_epoch_complete(ownership, 1, repair);
     }
     retire_authoritative_metadata_if_disabled();
     if (info_pack_enabled() && !config.strict_values) {
@@ -6041,7 +6355,21 @@ int ProjectInfo::build_all_owned(ProjectOwnership& ownership, bool force, bool e
     test_crash_point("pre-hooks");
     current_hook_mode_ = mode;
 
+    bool fast_jobs_clean = false;
+    if (authoritative_fast_loaded_) {
+        if (!force && !repair && authoritative_fast_validate()) {
+            fast_jobs_clean = true;
+        } else if (!ensure_full_tracked_loaded()) {
+            return finish_if_epoch_complete(ownership, 1, repair);
+        }
+    }
+
     std::vector<BuildJob> jobs;
+    if (fast_jobs_clean) {
+        // The fast validator proved every authoritative page clean without
+        // materialising the tracked registry. build_many() with no jobs emits
+        // the ordinary up-to-date summary and finalises dir snapshots.
+    } else {
     jobs.reserve(tracked.size());
     if (force || tracked.size() < 2) {
         for (auto& info : tracked) {
@@ -6075,8 +6403,9 @@ int ProjectInfo::build_all_owned(ProjectOwnership& ownership, bool force, bool e
         for (std::size_t i = 0; i < tracked.size(); ++i)
             if (!reasons[i].empty()) jobs.push_back({&tracked[i], std::move(reasons[i])});
     }
+    }
 
-    int result = build_many(jobs, false, explain, tracked.size());
+    int result = build_many(jobs, false, explain, fast_jobs_clean ? total_tracked_count_ : tracked.size());
     test_crash_point("pages-done");
     if (result == 0) {
         std::string hook_error;
@@ -6391,6 +6720,10 @@ int ProjectInfo::build_names(const std::vector<std::string>& names, bool, bool e
             std::lock_guard<std::mutex> lock(console::output_mutex);
             std::cerr << console::error_label() << ' ' << hook_error << '\n';
             return finish_if_epoch_complete(ownership, 1, /*repair=*/false);
+        }
+        if (authoritative_metadata_ && partial_tracked_) {
+            ensure_info_pack_loaded();
+            (void)write_authoritative_fast_sidecar();
         }
     }
     test_crash_point("post-hooks");

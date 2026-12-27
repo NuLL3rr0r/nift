@@ -1,0 +1,30 @@
+{
+  "created_utc": "2026-12-27T05:35:04Z",
+  "instance": {
+    "id": 114940753,
+    "label": "nift-v423-scale-12270535",
+    "type": "g6-standard-6",
+    "region": "ap-southeast",
+    "ipv4": "172.105.169.43",
+    "created_utc": "2026-12-27T05:35:04Z",
+    "deleted_utc": "2026-12-27T07:48:31Z",
+    "hourly_usd": 0.144,
+    "estimated_cost_usd": 0.32
+  },
+  "volume": {
+    "id": 20051473,
+    "size_gb": 1024,
+    "label": "nift-v423-scale-114940753",
+    "deleted": true,
+    "http_status": "404",
+    "monthly_usd": 102.4,
+    "estimated_cost_usd": 0.312
+  },
+  "hours": 2.22,
+  "total_estimated_cost_usd": 0.632,
+  "binary_sha256": {
+    "old_v423_candidate": "b0e25d4c43ec0fb0033b3c6d3febab9ba78e41081cbd7b0e2b299836c6aec468",
+    "optimised_candidate": "9fa575157334754b8feac42bf07a08517ee355db55956fb463b28ae2dd95e40f"
+  },
+  "notes": "g6-standard-16/24 and dedicated plans rejected by account plan limit; g6-standard-6 used. 1TB ext4 volume 134M inodes. Instance and volume deleted; API GET HTTP 404 confirmed. Existing migration Linodes were not touched."
+}

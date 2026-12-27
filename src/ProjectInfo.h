@@ -52,6 +52,18 @@ public:
 
     bool open();
     bool open_targeted(const std::vector<std::string>& names);
+    // Try the read-only global validation fast path: validate tracked.json via
+    // the tracked-cache header witness and page-cache dependency metadata
+    // without materialising the full tracked registry. Returns false when the
+    // project does not qualify; callers must fall back to open().
+    bool open_authoritative_fast();
+    bool authoritative_fast_loaded() const { return authoritative_fast_loaded_; }
+    std::size_t tracked_count() const { return partial_tracked_ ? total_tracked_count_ : tracked.size(); }
+    // Validate every authoritative page without materialising TrackedInfo.
+    // Returns true only when no page needs rebuilding and no unsupported
+    // condition was found; on false the caller materialises the full registry
+    // and re-runs ordinary validation.
+    bool authoritative_fast_validate();
     bool open_for_tracking_mutations();
     bool lightweight_tracking() const { return lightweight_tracking_; }
     bool lightweight_lookup(const std::string& name, TrackedInfo& out, bool& found,
@@ -420,6 +432,7 @@ private:
     // consolidated page-cache database. The marker/header bit makes that mode
     // explicit so damaged/missing metadata always falls back to a rebuild.
     bool authoritative_metadata_ = false;
+    mutable bool compact_delta_clean_ = true;
     bool fresh_metadata_ = false;
     bool converted_authoritative_ = false;
     bool content_root_absent_ = false;
@@ -450,6 +463,7 @@ private:
     void collect_dir_parents(const TrackedInfo& info, std::unordered_set<std::string>& dirs) const;
     void ensure_info_pack_loaded() const;
     void reset_info_pack() const;
+    bool write_authoritative_fast_sidecar() const;
     bool info_pack_enabled() const;
     bool merge_pack_shards(bool replace_all);
     void release_pack_record_range(std::size_t first, std::size_t count) const;
@@ -513,6 +527,7 @@ private:
     bool open_impl(const std::vector<std::string>* target_names);
     std::atomic<bool> partial_tracked_{false};
     std::size_t total_tracked_count_ = 0;
+    bool authoritative_fast_loaded_ = false;
     mutable std::recursive_mutex materialize_mutex_;
     std::vector<std::unique_ptr<std::vector<TrackedInfo>>> retired_tracked_storage_;
     mutable std::mutex lazy_lookup_mutex_;

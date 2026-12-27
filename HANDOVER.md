@@ -25,8 +25,10 @@ whether it is a regression.
   No v4.23 tag, merge or release is authorized; the published release remains
   v4.22.0. The campaign covers FreeBSD whole-read reliability, Smithsonian VM
   indentation, project-level `template-engine`, hybrid consolidation, batch
-  tracking additions and focused certification; release certification and
-  cross-platform/Linode reruns remain outstanding.
+  tracking additions, global incremental scaling (directory-fd cache fix and
+  authoritative validation fast path) and focused certification; release
+  certification, full 17M-scale synthetic reruns and cross-platform/Linode
+  reruns remain outstanding.
 - Current executable identity: `Nift v4.22.0` (published release; v4.21.0 is
   the preceding published targeted-build release).
 - Language/toolchain: C++17 and Make.
