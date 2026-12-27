@@ -29,16 +29,28 @@ class RenderHost {
 public:
     // Enabled only by hash/hybrid build consumers, never standalone/modified reads.
     bool observe_dependencies = false;
+    // Hybrid builds record the file metadata captured before an observation's
+    // bytes were read, so the page-info writer can certify stamps without
+    // re-reading every dependency. A hash with no pre-read status is never
+    // stamped from a later stat (that would certify bytes that were not read).
+    bool capture_observation_status = false;
     void observe_dependency(const std::filesystem::path& path, const std::string& bytes) const {
         if (!observe_dependencies) return;
         observe_dependency_hash(path, filesystem::hash_bytes(bytes));
     }
-    void observe_dependency_hash(const std::filesystem::path& path, std::uint64_t hash) const {
+    void observe_dependency_hash(const std::filesystem::path& path, std::uint64_t hash,
+                                 const filesystem::DependencyStatus* observed_status = nullptr) const {
         if (!observe_dependencies) return;
         std::lock_guard<std::mutex> lock(observation_mutex_);
         const auto key = relative(path);
         auto [it, inserted] = observations_.emplace(key, std::to_string(hash));
         if (!inserted && it->second != std::to_string(hash)) observation_conflicts_.insert(key);
+        if (capture_observation_status && observed_status)
+            observation_statuses_.emplace(key, *observed_status);
+    }
+    std::map<std::string, filesystem::DependencyStatus> dependency_status_observations() const {
+        std::lock_guard<std::mutex> lock(observation_mutex_);
+        return observation_statuses_;
     }
     std::map<std::string,std::string> dependency_observations(std::string& conflict) const {
         std::lock_guard<std::mutex> lock(observation_mutex_);
@@ -53,6 +65,7 @@ private:
     mutable std::mutex observation_mutex_;
     mutable std::map<std::string,std::string> observations_;
     mutable std::set<std::string> observation_conflicts_;
+    mutable std::map<std::string, filesystem::DependencyStatus> observation_statuses_;
 
 public:
     virtual ~RenderHost() = default;
@@ -71,6 +84,7 @@ public:
     // config keeps the historical behaviour (no strict values); warnings are
     // collected by the parser and reported only by hosts that print them.
     virtual bool strict_values() const { return false; }
+    virtual const std::string& template_engine() const { static const std::string legacy = "legacy"; return legacy; }
     virtual bool optional_content() const { return false; }
     virtual bool site_warning_enabled(const std::string&) const { return true; }
 

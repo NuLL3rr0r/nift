@@ -11,6 +11,12 @@
 #include "BuildWriteGuard.h"
 
 #include <fstream>
+#ifndef _WIN32
+#include <cerrno>
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
 
 namespace fs = std::filesystem;
 namespace host = nift::rt::host;
@@ -126,6 +132,60 @@ bool Parser::fail_read_limit(const std::string& operation, const std::string& wh
 namespace {
 template <class Buffer>
 ParserWholeRead read_whole_impl(const fs::path& path, Buffer& out, std::uint64_t limit) {
+#ifndef _WIN32
+    // Regular whole-file reads use one validated descriptor on POSIX. Parallel
+    // FreeBSD renders have intermittently observed std::ifstream returning an
+    // empty stream for a non-empty input file. Check the path before opening so
+    // FIFOs, devices and directories never receive an extra open/close before
+    // the stream path; revalidate the descriptor to cover path races.
+    struct stat pre{};
+    const bool pre_regular = ::stat(path.c_str(), &pre) == 0 && S_ISREG(pre.st_mode);
+    if (pre_regular) {
+        int fd;
+        do fd = ::open(path.c_str(), O_RDONLY | O_CLOEXEC | O_NONBLOCK | O_NOCTTY);
+        while (fd < 0 && errno == EINTR);
+        if (fd < 0) {
+            return (errno == ENOENT || errno == ENOTDIR) ? ParserWholeRead::Missing : ParserWholeRead::OpenFailed;
+        }
+        struct stat st{};
+        int inspected;
+        do inspected = ::fstat(fd, &st);
+        while (inspected < 0 && errno == EINTR);
+        if (inspected == 0 && S_ISREG(st.st_mode)) {
+            struct CloseFile { int fd; ~CloseFile() { ::close(fd); } } close_file{fd};
+            if (st.st_size < 0) return ParserWholeRead::OpenFailed;
+            const auto file_size = static_cast<std::uint64_t>(st.st_size);
+            if (file_size > limit || file_size > std::numeric_limits<std::size_t>::max())
+                return ParserWholeRead::Limit;
+            std::string data;
+            if (file_size > 0) data.reserve(static_cast<std::size_t>(file_size));
+            const std::uint64_t minimum = std::min<std::uint64_t>(limit, 64 << 10);
+            char chunk[64 * 1024];
+            for (;;) {
+                const ssize_t got = ::read(fd, chunk, sizeof chunk);
+                if (got < 0 && errno == EINTR) continue;
+                if (got < 0) return ParserWholeRead::ReadFailed;
+                if (got == 0) break;
+                const std::uint64_t bytes = static_cast<std::uint64_t>(got);
+                if (bytes > limit - data.size()) {
+                    Buffer().swap(out);
+                    return ParserWholeRead::Limit;
+                }
+                nift::readlimit::reserve_within(data, data.size() + bytes, limit, minimum);
+                data.append(chunk, static_cast<std::size_t>(got));
+            }
+            if constexpr (std::is_same_v<Buffer, std::string>) {
+                out = std::move(data);
+            } else {
+                out.clear();
+                out.reserve(data.size());
+                out.insert(out.end(), data.begin(), data.end());
+            }
+            return ParserWholeRead::Ok;
+        }
+        ::close(fd);
+    }
+#endif
     std::ifstream in(path, std::ios::binary);
     if (!in) {
         std::error_code status_error;

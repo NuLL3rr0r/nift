@@ -1,0 +1,62 @@
+{
+  "description": "Hybrid cache transfer between two Linodes at different paths; candidate v4.23 binary.",
+  "machine_a": "nift-v423-cert-135307 (172.105.168.68)",
+  "machine_b": "nift-v423-xfer-141653 (172.105.176.102)",
+  "a_to_b": {
+    "project": "10,000 tracked pages, hybrid mode, transferred via tar to a different path",
+    "before_digest": [
+      10000,
+      "bd284b37a31d3775792efc9dc34c43b95f5939630f336970ba657bd169bf0f26"
+    ],
+    "initial_build": {
+      "wall_ms": 795.43,
+      "rss_kib": 17568,
+      "rc": 0,
+      "stdout": "\u2713 10000 tracked files are up to date\ntime taken: 0.786489 seconds\n",
+      "stderr": "NIFT_HYBRID_STATS hashes=30000 bytes=728890 metadata-refreshes=10000 metadata-bytes=508890\n"
+    },
+    "after_digest": [
+      10000,
+      "bd284b37a31d3775792efc9dc34c43b95f5939630f336970ba657bd169bf0f26"
+    ],
+    "noop": {
+      "wall_ms": 350.27,
+      "rss_kib": 15268,
+      "rc": 0,
+      "stdout": "\u2713 10000 tracked files are up to date\ntime taken: 0.342884 seconds\n",
+      "stderr": "NIFT_HYBRID_STATS hashes=0 bytes=0 metadata-refreshes=0 metadata-bytes=0\n"
+    },
+    "edit_build": {
+      "wall_ms": 375.36,
+      "rss_kib": 16932,
+      "rc": 0,
+      "stdout": "built p/1\n    \u21b3 dependency changed: content/p/1.html\n\ud83d\udce6 1 file rebuilt successfully\ntime taken: 0.36859 seconds\n",
+      "stderr": "NIFT_HYBRID_STATS hashes=1 bytes=21 metadata-refreshes=0 metadata-bytes=0\n"
+    },
+    "edit_output_ok": true,
+    "status": {
+      "wall_ms": 321.83,
+      "rss_kib": 15140,
+      "rc": 0,
+      "stdout": "Nift status\n\u2713 all 10000 tracked files are up to date\n",
+      "stderr": ""
+    }
+  },
+  "b_to_a": {
+    "from": "linode-b (172.105.176.102) -> linode-a (172.105.168.68)",
+    "project": "/root/v423/xfer_back (different path from /root/v423/run/hybrid/xfer)",
+    "build": {
+      "wall_ms": 408.52,
+      "rss_kib": 19616,
+      "stdout": "\u2713 10000 tracked files are up to date\n",
+      "stats": {
+        "hashes": 30000,
+        "hash_bytes": 728905,
+        "metadata_refreshes": 10000,
+        "metadata_bytes": 508890
+      }
+    },
+    "result": "no rebuild on cache transfer back; metadata refreshed; 10k outputs preserved"
+  },
+  "conclusion": "No rebuilds on transfer; metadata refreshed; single edit rebuilt only one page; outputs and status correct."
+}

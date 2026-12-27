@@ -85,16 +85,13 @@ def test_modes(scratch):
         out = run(root, "build").stdout
         check(f"{mode}: global edit rebuilt", "p/2" in out and page(root, "p/2") == f"T:T2|global-{mode}", out)
         same_as_clean(root, scratch, f"mode-{mode}")
-        # Timestamp-only change: hybrid stays conservative (rebuilds); hash
-        # verifies content (no-op).
+        # Timestamp-only change: both content-based modes verify content and
+        # avoid rebuilding when only mtime changed.
         dep = root / "content/p/3.html"
         st = dep.stat()
         os.utime(dep, ns=(st.st_atime_ns, st.st_mtime_ns + 2_000_000_000))
         out = run(root, "build").stdout
-        if mode == "hybrid":
-            check("hybrid timestamp change rebuilds", "p/3" in out, out)
-        else:
-            check("hash timestamp change no-op", "up to date" in out and "p/3" not in out, out)
+        check(f"{mode} timestamp change no-op", "up to date" in out and "p/3" not in out, out)
         os.utime(dep, ns=(st.st_atime_ns, st.st_mtime_ns))
         # Targeted hash/hybrid build with --strict falls back to full open safely.
         write(root, "content/p/4.html", f"strict-{mode}\n")

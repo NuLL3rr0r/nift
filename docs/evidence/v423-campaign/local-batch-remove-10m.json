@@ -1,0 +1,236 @@
+{
+  "environment": {
+    "SHELL": "/bin/bash",
+    "QT_ACCESSIBILITY": "1",
+    "XDG_CONFIG_DIRS": "/etc/xdg/xdg-ubuntu:/etc/xdg",
+    "XDG_MENU_PREFIX": "gnome-",
+    "GNOME_DESKTOP_SESSION_ID": "this-is-deprecated",
+    "CORTEX_PROVIDER_API_KEY": "oc_sk_e834e1b801b6_QBTvX214yg6y_FkDCoyn6e-MPmmJ6qVK",
+    "QT_IM_MODULES": "wayland;ibus",
+    "GH_CONFIG_DIR": "/home/nick/.config/gh",
+    "SSH_AUTH_SOCK": "/run/user/1000/gcr/ssh",
+    "XDG_DATA_HOME": "/home/nick/.config/cortex/sessions/9c182689-1dba-4204-9aab-34bdae5c1e35/data",
+    "OPENCODE_LOG_LEVEL": "WARN",
+    "XDG_CONFIG_HOME": "/tmp/cortex-opencode-config-3884577988/config",
+    "AGENT": "1",
+    "MEMORY_PRESSURE_WRITE": "c29tZSAyMDAwMDAgMjAwMDAwMAA=",
+    "XMODIFIERS": "@im=ibus",
+    "DESKTOP_SESSION": "ubuntu",
+    "GTK_MODULES": "gail:atk-bridge",
+    "PWD": "/home/nick/Repositories/nift",
+    "XDG_SESSION_DESKTOP": "ubuntu",
+    "LOGNAME": "nick",
+    "XDG_SESSION_TYPE": "wayland",
+    "GPG_AGENT_INFO": "/run/user/1000/gnupg/S.gpg-agent:0:1",
+    "SYSTEMD_EXEC_PID": "1248419",
+    "XAUTHORITY": "/run/user/1000/.mutter-Xwaylandauth.2I10Z3",
+    "OPENCODE_PID": "1235702",
+    "HOME": "/home/nick",
+    "USERNAME": "nick",
+    "OPENCODE": "1",
+    "LANG": "en_US.UTF-8",
+    "XDG_CURRENT_DESKTOP": "ubuntu:GNOME",
+    "MEMORY_PRESSURE_WATCH": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/cortex.service/memory.pressure",
+    "WAYLAND_DISPLAY": "wayland-0",
+    "OPENCODE_CONFIG": "/tmp/cortex-opencode-config-3884577988/config/opencode.json",
+    "INVOCATION_ID": "337fcaa915674b7d8dbceeb71ff6ae22",
+    "MANAGERPID": "6000",
+    "DOTNET_BUNDLE_EXTRACT_BASE_DIR": "/home/nick/.cache/dotnet_bundle_extract",
+    "GNOME_SETUP_DISPLAY": "unix:/tmp/.X11-unix/X1",
+    "XDG_SESSION_CLASS": "user",
+    "USER": "nick",
+    "DISPLAY": ":0",
+    "SHLVL": "0",
+    "QT_IM_MODULE": "ibus",
+    "MANAGERPIDFDID": "20901",
+    "npm_config_user_agent": "npm/undefined node/v24.3.0 linux x64 workspaces/false",
+    "XDG_RUNTIME_DIR": "/run/user/1000",
+    "OPENCODE_PRINT_LOGS": "1",
+    "DEBUGINFOD_URLS": "https://debuginfod.ubuntu.com ",
+    "IM_CONFIG_ENTRY": "profile",
+    "JOURNAL_STREAM": "10:98122439",
+    "XDG_DATA_DIRS": "/usr/share/ubuntu:/usr/share/gnome:/usr/local/share/:/usr/share/:/var/lib/snapd/desktop",
+    "OPENCODE_DISABLE_AUTOUPDATE": "1",
+    "PATH": "/home/nick/.opencode/bin:/home/nick/.local/bin:/usr/local/bin:/usr/bin:/bin",
+    "GDMSESSION": "ubuntu",
+    "XDG_SESSION_EXTRA_DEVICE_ACCESS": "render:accel",
+    "DBUS_SESSION_BUS_ADDRESS": "unix:path=/run/user/1000/bus",
+    "OPENCODE_CONFIG_DIR": "/tmp/cortex-opencode-config-3884577988/config",
+    "_": "/usr/bin/python3",
+    "NIFT_INFO_PACK_THRESHOLD": "20000",
+    "NIFT_VM": "0"
+  },
+  "binary": "/home/nick/Repositories/nift/v422-work/dev/nift",
+  "root": "/tmp/nift10m",
+  "workloads": {
+    "overlay_add_1000": {
+      "result": {
+        "wall_ms": 46.75,
+        "rss_kib": 10936
+      },
+      "overlay": {
+        "version": 3,
+        "size": 144,
+        "base_count": 10000000,
+        "final_count": 10000000,
+        "op_count": 0
+      }
+    },
+    "overlay_remove_1000": {
+      "result": {
+        "wall_ms": 24.22,
+        "rss_kib": 11152
+      },
+      "overlay": {
+        "version": 3,
+        "size": 144,
+        "base_count": 10000000,
+        "final_count": 10000000,
+        "op_count": 0
+      }
+    },
+    "overlay_add_5000": {
+      "result": {
+        "wall_ms": 211.42,
+        "rss_kib": 19672
+      },
+      "overlay": {
+        "version": 3,
+        "size": 144,
+        "base_count": 10000000,
+        "final_count": 10000000,
+        "op_count": 0
+      }
+    },
+    "overlay_remove_5000": {
+      "result": {
+        "wall_ms": 63.69,
+        "rss_kib": 21664
+      },
+      "overlay": {
+        "version": 3,
+        "size": 144,
+        "base_count": 10000000,
+        "final_count": 10000000,
+        "op_count": 0
+      }
+    },
+    "overlay_add_10000": {
+      "result": {
+        "wall_ms": 392.24,
+        "rss_kib": 31620
+      },
+      "overlay": {
+        "version": 3,
+        "size": 144,
+        "base_count": 10000000,
+        "final_count": 10000000,
+        "op_count": 0
+      }
+    },
+    "overlay_remove_10000": {
+      "result": {
+        "wall_ms": 135.24,
+        "rss_kib": 37012
+      },
+      "overlay": {
+        "version": 3,
+        "size": 144,
+        "base_count": 10000000,
+        "final_count": 10000000,
+        "op_count": 0
+      }
+    },
+    "repeated_1000_cycles": [
+      {
+        "add": {
+          "wall_ms": 54.91,
+          "rss_kib": 10708
+        },
+        "remove": {
+          "wall_ms": 23.34,
+          "rss_kib": 16272
+        }
+      },
+      {
+        "add": {
+          "wall_ms": 45.49,
+          "rss_kib": 10940
+        },
+        "remove": {
+          "wall_ms": 24.83,
+          "rss_kib": 16468
+        }
+      },
+      {
+        "add": {
+          "wall_ms": 47.75,
+          "rss_kib": 11144
+        },
+        "remove": {
+          "wall_ms": 23.21,
+          "rss_kib": 16776
+        }
+      },
+      {
+        "add": {
+          "wall_ms": 50.63,
+          "rss_kib": 10952
+        },
+        "remove": {
+          "wall_ms": 26.97,
+          "rss_kib": 16944
+        }
+      },
+      {
+        "add": {
+          "wall_ms": 51.65,
+          "rss_kib": 10832
+        },
+        "remove": {
+          "wall_ms": 28.63,
+          "rss_kib": 17248
+        }
+      }
+    ],
+    "base_remove_noncontiguous_10000": {
+      "result": {
+        "wall_ms": 392.99,
+        "rss_kib": 26796
+      },
+      "overlay": {
+        "version": 3,
+        "size": 384589,
+        "base_count": 10000000,
+        "final_count": 9990000,
+        "op_count": 10000
+      }
+    },
+    "mixed_add_5000": {
+      "result": {
+        "wall_ms": 217.64,
+        "rss_kib": 23064
+      },
+      "overlay": {
+        "version": 3,
+        "size": 654314,
+        "base_count": 10000000,
+        "final_count": 9990000,
+        "op_count": 15000
+      }
+    },
+    "mixed_remove_5000": {
+      "result": {
+        "wall_ms": 137.88,
+        "rss_kib": 25728
+      },
+      "overlay": {
+        "version": 3,
+        "size": 654314,
+        "base_count": 10000000,
+        "final_count": 9990000,
+        "op_count": 15000
+      }
+    }
+  }
+}

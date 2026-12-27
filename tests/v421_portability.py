@@ -63,8 +63,8 @@ def portability(scratch):
         out=run(dst,"build","p/1").stdout
         check(f"{mode}: preserved copy targeted", "specified files built successfully" in out, out)
         check(f"{mode}: preserved copy parity", tree(dst)==before)
-        # Copy changing timestamps: hash verifies content; hybrid/modified keep
-        # their documented conservative timestamp behaviour.
+        # Copy changing timestamps: hash and hybrid verify content/stamps;
+        # modified keeps its documented conservative timestamp behaviour.
         changed=copy_project(src,scratch/f"copy-newtime-{mode}",preserve=False)
         # Ensure content timestamps are newer than page-info timestamps.
         info=changed/".nift/public/p/1.info.json"
@@ -77,8 +77,8 @@ def portability(scratch):
         for p in (changed/"content").rglob("*.html"):
             os.utime(p, ns=(p.stat().st_atime_ns, t))
         st=run(changed,"status").stdout
-        if mode=="hash":
-            check("hash: timestamp-only copy no-op", "up to date" in st, st)
+        if mode in ("hash", "hybrid"):
+            check(f"{mode}: timestamp-only copy no-op", "up to date" in st, st)
         else:
             check(f"{mode}: newer timestamp detected", "need rebuilding" in st or "needs rebuilding" in st, st)
         # CI artifact restoration: metadata + outputs copied together preserve,

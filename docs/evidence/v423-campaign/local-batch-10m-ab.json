@@ -1,0 +1,78 @@
+{
+  "date": "2026-12-27",
+  "host": "local Linux (20 logical CPUs, 61 GiB RAM; benchmark root /tmp tmpfs)",
+  "baseline": {
+    "version": "v4.22.0",
+    "commit": "4f47369498bee44bf15e082c1a1b22917ea16815",
+    "binary": "/home/nick/Repositories/nift/v422-work/nift/nift",
+    "binary_sha256": "75cc40eff01de50e73e8717c4a6832d718be72adf5049c2fba69b43e845e792d"
+  },
+  "candidate": {
+    "version": "unreleased v4.23 worktree",
+    "binary": "/home/nick/Repositories/nift/v422-work/dev/nift",
+    "binary_sha256": "4be2880b15a2a371099a736bfc7fca16224a95f1548bc1b4fcf917f4b81bfa04"
+  },
+  "fixture": {
+    "tracked_entries": 10000000,
+    "tracked_json_bytes": 767797794,
+    "tracked_cache_bytes": 529027952,
+    "tracking_index_bytes": 1250096,
+    "content": "optional-content, 1001 template/content files; tracked entries virtual",
+    "init_refresh_seconds": 46.9
+  },
+  "environment": {
+    "NIFT_INFO_PACK_THRESHOLD": 20000,
+    "NIFT_VM": 0,
+    "incremental_mode": "modified"
+  },
+  "sequence": [
+    {
+      "step": "add pre/0..1999 on pristine base",
+      "overlay_before": 0,
+      "baseline": {
+        "wall_ms": 80,
+        "rss_kib": 11692,
+        "overlay_ops": 2000
+      },
+      "candidate": {
+        "wall_ms": 90,
+        "rss_kib": 11892,
+        "overlay_ops": 2000,
+        "overlay_version": 3
+      }
+    },
+    {
+      "step": "add step/0..999 with 2000 existing overlay ops",
+      "overlay_before": 2000,
+      "baseline": {
+        "wall_ms": 110370,
+        "rss_kib": 3004292,
+        "overlay_ops": 0,
+        "note": "synchronous full-registry compaction/rewrite"
+      },
+      "candidate": {
+        "wall_ms": 60,
+        "rss_kib": 12184,
+        "overlay_ops": 3000,
+        "overlay_version": 3
+      }
+    },
+    {
+      "step": "add step5/0..4999",
+      "overlay_before": "baseline compacted (0); candidate 3000",
+      "baseline": {
+        "wall_ms": ">180000",
+        "rc": 124,
+        "note": "timeout; no overlay"
+      },
+      "candidate": {
+        "wall_ms": 240,
+        "rss_kib": 20620,
+        "overlay_ops": 8000,
+        "overlay_version": 3,
+        "overlay_bytes": 575484
+      }
+    }
+  ],
+  "notes": "Baseline v4.21 binary was ruled out (no track --batch); v4.22 baseline binary at /home/nick/Repositories/nift/v422-work/nift/nift was used. Logs in /tmp/base_*.err and /tmp/cand_*.err from the run."
+}

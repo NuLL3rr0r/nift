@@ -27,6 +27,13 @@ submitted in run `51988632143` and is **pending automated review**, not yet
 approved (`docs/evidence/release-4.22.0/chocolatey-submission.md`). Homebrew
 formula propagation and Snap Store promotion remain follow-up.
 
+Unreleased **v4.23 engineering campaign** work is tracked in
+`docs/handover/V4.23-CAMPAIGN.md` and
+`docs/evidence/v423-campaign/REPORT.md`. No v4.23 release candidate, tag or
+publication is authorized; do not tag or publish until full certification,
+cross-platform checks, dedicated performance reruns and independent sign-off
+are complete. The current published release remains v4.22.0.
+
 The preceding published release is **v4.21.0** at
 <https://github.com/nift-dev/nift/releases/tag/v4.21.0>: annotated tag object
 `51c1ae1d108e765f7e4622263d8e318dabd32517` targets release commit

@@ -1,0 +1,12 @@
+{
+  "fixture": {
+    "base_entries": 1000000,
+    "overlay_entries": 1000000,
+    "tracked_entries_after": 2000000
+  },
+  "operation": "explicit maintenance compaction via NIFT_TRACKING_OVERLAY_MAX_OPS=1 on next single track",
+  "wall_ms": 8160.0,
+  "rss_kib": 1139672,
+  "result": "tracked.json canonical 160,197,992 bytes; overlay removed; probe entry present",
+  "note": "local Linux; opt-in maintenance only, default batch additions remain on net overlay"
+}

@@ -1,0 +1,52 @@
+{
+  "created": "2026-12-27T02:55:05.812055Z",
+  "id": 114929608,
+  "label": "nift-v423-cert-135307",
+  "type": "g6-standard-6",
+  "region": "ap-southeast",
+  "ipv4": [
+    "172.105.168.68"
+  ],
+  "image": "linode/ubuntu24.04",
+  "status": "provisioning",
+  "hourly_usd": 0.216,
+  "planned_action": "performance certification; delete on completion",
+  "note": "g6-dedicated-16 creation rejected by account plan limit; g6-standard-6 used, matching prior v4.22 certification infrastructure. Other active migration Linodes were not touched.",
+  "linode_a": null,
+  "instances": [
+    {
+      "role": "certification main",
+      "id": 114929608,
+      "label": "nift-v423-cert-135307",
+      "type": "g6-standard-6",
+      "region": "ap-southeast",
+      "ipv4": [
+        "172.105.168.68"
+      ],
+      "created_utc": "2026-12-27T02:55:05Z",
+      "deleted_utc": "2026-12-27T03:43:53Z",
+      "hourly_usd": 0.216,
+      "estimated_cost_usd": 0.176
+    },
+    {
+      "role": "cross-machine transfer target",
+      "id": 114931346,
+      "label": "nift-v423-xfer-141653",
+      "type": "g6-standard-2",
+      "region": "ap-southeast",
+      "ipv4": [
+        "172.105.176.102"
+      ],
+      "created_utc": "2026-12-27T03:16:53Z",
+      "deleted_utc": "2026-12-27T03:31:00Z",
+      "hourly_usd": 0.036,
+      "estimated_cost_usd": 0.008,
+      "deleted_utc_note": "approximate; deleted immediately after cross-machine checks"
+    }
+  ],
+  "total_estimated_cost_usd": 0.184,
+  "binary_sha256": {
+    "v4.22.0_linode_build": "c66dcc30692708c57baedabf40f70b583be6a802bf9c5fcd56c65e5398dd4845",
+    "v4.23_candidate_linode_build": "7514f69ad7db0cbe698d7350af92b66575e53ddd0bd0f8be2beff2b1f737585f"
+  }
+}

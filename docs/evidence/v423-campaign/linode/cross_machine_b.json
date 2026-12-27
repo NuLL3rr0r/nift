@@ -1,0 +1,43 @@
+{
+  "before": [
+    10000,
+    "bd284b37a31d3775792efc9dc34c43b95f5939630f336970ba657bd169bf0f26"
+  ],
+  "build1": {
+    "wall_ms": 795.43,
+    "rss_kib": 17568,
+    "rc": 0,
+    "stdout": "\u2713 10000 tracked files are up to date\ntime taken: 0.786489 seconds\n",
+    "stderr": "NIFT_HYBRID_STATS hashes=30000 bytes=728890 metadata-refreshes=10000 metadata-bytes=508890\n"
+  },
+  "after1": [
+    10000,
+    "bd284b37a31d3775792efc9dc34c43b95f5939630f336970ba657bd169bf0f26"
+  ],
+  "noop": {
+    "wall_ms": 350.27,
+    "rss_kib": 15268,
+    "rc": 0,
+    "stdout": "\u2713 10000 tracked files are up to date\ntime taken: 0.342884 seconds\n",
+    "stderr": "NIFT_HYBRID_STATS hashes=0 bytes=0 metadata-refreshes=0 metadata-bytes=0\n"
+  },
+  "edit_build": {
+    "wall_ms": 375.36,
+    "rss_kib": 16932,
+    "rc": 0,
+    "stdout": "built p/1\n    \u21b3 dependency changed: content/p/1.html\n\ud83d\udce6 1 file rebuilt successfully\ntime taken: 0.36859 seconds\n",
+    "stderr": "NIFT_HYBRID_STATS hashes=1 bytes=21 metadata-refreshes=0 metadata-bytes=0\n"
+  },
+  "edit_output_ok": true,
+  "after_edit": [
+    10000,
+    "6bb4b0f0eb3bcddee9a09de51bb588eb958c234a87d92705bdd90e9c0adf035f"
+  ],
+  "status": {
+    "wall_ms": 321.83,
+    "rss_kib": 15140,
+    "rc": 0,
+    "stdout": "Nift status\n\u2713 all 10000 tracked files are up to date\n",
+    "stderr": ""
+  }
+}

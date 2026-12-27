@@ -79,6 +79,11 @@ check_hidden() { # mode
 }
 check_hidden identity
 check_hidden time-number
+check_hidden_self() { # mode corpus-subdir
+  local rc; rc=$(run --b "$(mutant "$1")" --corpus "$SELF/$2")
+  if [ "$rc" = 0 ]; then pass "hidden by design: $1"; else bad "normalisation too narrow for $1"; grep '^DIFF' "$W/out" | head -3; fi
+}
+check_hidden_self x-info-hybrid-stamps hybrid-info
 rc=$(run --b "$NIFT" --corpus "$SELF/channels")
 [ "$rc" = 0 ] && grep -q 'combined order unstable (not compared) in 0' "$W/out" && pass "combined order measured stable for the async probes" || bad "combined order unstable or differing (rc=$rc)"
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Experimental metadata-filtered hybrid mode (hybrid-exp) contracts.
+"""Metadata-filtered hybrid mode contracts (hybrid, with legacy hybrid-exp alias).
 
-Compares existing modes with the experimental candidate and exercises local
-metadata filtering, hash reconciliation, metadata refresh without rebuilding,
-relocation portability, mode switching and recovery.
+Exercises modified/hash separation, local metadata filtering, hash
+reconciliation, metadata refresh without rebuilding, relocation portability,
+mode switching, legacy hybrid metadata invalidation and recovery.
 """
 import argparse, json, os, pathlib, re, shutil, subprocess, sys, tempfile, time
 
@@ -46,7 +46,7 @@ def stats(stderr):
         return None
     return tuple(int(x) for x in m.groups())
 
-def setup(root, mode="hybrid-exp", count=12):
+def setup(root, mode="hybrid", count=12):
     (root / "templates").mkdir(parents=True, exist_ok=True)
     (root / "content" / "p").mkdir(parents=True, exist_ok=True)
     (root / "public").mkdir(exist_ok=True)
@@ -83,32 +83,33 @@ def local_matrix(scratch):
         if info(root, "p/0").exists():
             info_sizes[mode] = info(root, "p/0").stat().st_size
         check(f"{mode}: baseline clean", "up to date" in run(root, "status").stdout)
-        if mode == "hybrid-exp":
+        metadata_hybrid = mode in ("hybrid", "hybrid-exp")
+        if metadata_hybrid:
             doc = json.loads(info(root, "p/0").read_text())
             tokens = doc["hybrid-stamps"].split(";")
-            check("hybrid-exp: compact 16-char stamp tokens",
+            check(f"{mode}: compact 16-char stamp tokens",
                   len(tokens) == 2 and all(len(t) == 16 and all(c.isalnum() or c in "-_" for c in t) for t in tokens), tokens)
         # Touch newer, identical content.
-        info_before = info(root, "p/0").stat().st_mtime_ns if mode == "hybrid-exp" else 0
+        info_before = info(root, "p/0").stat().st_mtime_ns if metadata_hybrid else 0
         f = root / "content/p/0.html"; os.utime(f, None); time.sleep(0.01)
         out = run(root, "build", env={"NIFT_HYBRID_STATS": "1"})
-        if mode == "hybrid-exp":
-            check("hybrid-exp: touch identical skips rebuild", "built " not in out.stdout, out.stdout)
+        if metadata_hybrid:
+            check(f"{mode}: touch identical skips rebuild", "built " not in out.stdout, out.stdout)
             st = stats(out.stderr)
-            check("hybrid-exp: touch hashes changed dependency", st and st[0] >= 1 and st[2] == 1, st)
+            check(f"{mode}: touch hashes changed dependency", st and st[0] >= 1 and st[2] == 1, st)
             before = info(root, "p/0").stat().st_mtime_ns
-            check("hybrid-exp: refresh keeps page-info files immutable", before == info_before)
-            check("hybrid-exp: refresh uses compact consolidated bytes", st and st[3] < 400, st)
-            check("hybrid-exp: consolidated overlay exists", (root / ".nift/public/hybrid-refresh.bin").is_file())
+            check(f"{mode}: refresh keeps page-info files immutable", before == info_before)
+            check(f"{mode}: refresh uses compact consolidated bytes", st and st[3] < 400, st)
+            check(f"{mode}: consolidated overlay exists", (root / ".nift/public/hybrid-refresh.bin").is_file())
             overlay_bytes = (root / ".nift/public/hybrid-refresh.bin").read_bytes()
-            check("hybrid-exp: v2 shared-stamp overlay", overlay_bytes.startswith(b"NIFTHYOV2"))
-            check("hybrid-exp: shared dependency stamp dedup bounds overlay", len(overlay_bytes) <= 850,
+            check(f"{mode}: v2 shared-stamp overlay", overlay_bytes.startswith(b"NIFTHYOV2"))
+            check(f"{mode}: shared dependency stamp dedup bounds overlay", len(overlay_bytes) <= 850,
                   len(overlay_bytes))
             out2 = run(root, "build", env={"NIFT_HYBRID_STATS": "1"})
             st2 = stats(out2.stderr)
-            check("hybrid-exp: subsequent no-op hashes zero", st2 and st2[0] == 0 and st2[2] == 0, st2)
-            check("hybrid-exp: subsequent no-op does not rewrite metadata", info(root, "p/0").stat().st_mtime_ns == before)
-            check("hybrid-exp: touch preserves output", page(root, "p/0") == "T:T0|body0\n")
+            check(f"{mode}: subsequent no-op hashes zero", st2 and st2[0] == 0 and st2[2] == 0, st2)
+            check(f"{mode}: subsequent no-op does not rewrite metadata", info(root, "p/0").stat().st_mtime_ns == before)
+            check(f"{mode}: touch preserves output", page(root, "p/0") == "T:T0|body0\n")
         elif mode == "hash":
             check("hash: touch identical skips", "built " not in out.stdout, out.stdout)
         else:
@@ -122,9 +123,9 @@ def local_matrix(scratch):
         out = run(root, "build")
         if mode == "modified":
             check("modified: preserved mtime not detected", "built p/2" not in out.stdout, out.stdout)
-        elif mode == "hybrid-exp":
+        elif metadata_hybrid:
             # ctime changed, so metadata differs; hash detects content change.
-            check("hybrid-exp: ctime catches preserved-mtime edit", "built p/2" in out.stdout and page(root, "p/2") == "T:T2|bodyX\n", out.stdout)
+            check(f"{mode}: ctime catches preserved-mtime edit", "built p/2" in out.stdout and page(root, "p/2") == "T:T2|bodyX\n", out.stdout)
         else:
             check(f"{mode}: preserved-mtime edit rebuilds", "built p/2" in out.stdout, out.stdout)
         # Backdated timestamp, changed content.
@@ -149,8 +150,8 @@ def local_matrix(scratch):
         check(f"{mode}: corrupt metadata recovers", page(root, "p/5") == "T:T5|body5\n" and "rebuilt successfully" in out.stdout, out.stdout)
         check(f"{mode}: clean after recovery", "up to date" in run(root, "status").stdout)
 
-    check("hybrid-exp: compact metadata overhead bounded",
-          info_sizes["hybrid-exp"] - info_sizes["hybrid"] <= 80,
+    check("hybrid alias: compact metadata sizes match",
+          abs(info_sizes["hybrid-exp"] - info_sizes["hybrid"]) <= 1,
           info_sizes)
 
 def legacy_stamp_upgrade(scratch):
@@ -240,20 +241,58 @@ def targeted_then_global(scratch):
     check("targeted->global: outputs unchanged", output_times(dst) == before)
 
 def modes_and_recovery(scratch):
-    # Switch hash -> hybrid-exp: old metadata has no stamps, rebuilds once safely.
-    root = scratch / "switch"; root.mkdir(); setup(root, "hash")
+    # Switch hash -> hybrid (and its legacy alias): old metadata has no stamps,
+    # so it rebuilds once safely and writes the new compact stamps.
+    for target in ("hybrid", "hybrid-exp"):
+        root = scratch / ("switch-" + target); root.mkdir(); setup(root, "hash")
+        run(root, "build", "--all")
+        cfg = json.loads((root / ".nift/config.json").read_text())
+        cfg["config"]["incremental-mode"] = target
+        write(root, ".nift/config.json", json.dumps(cfg))
+        out = run(root, "build")
+        check(f"switch {target}: one safe rebuild", "12 files rebuilt successfully" in out.stdout, out.stdout)
+        check(f"switch {target}: new stamps written", "hybrid-stamps" in info(root, "p/0").read_text())
+        # Switch back to hash: compatible numeric hashes remain valid.
+        cfg["config"]["incremental-mode"] = "hash"
+        write(root, ".nift/config.json", json.dumps(cfg))
+        out = run(root, "build")
+        check(f"switch {target} back: clean", "up to date" in out.stdout, out.stdout)
+    # hybrid and hybrid-exp are the same implementation: switching alias is a
+    # no-op and keeps the same outputs/metadata.
+    alias = scratch / "alias"; alias.mkdir(); setup(alias, "hybrid-exp")
+    run(alias, "build", "--all")
+    before_alias = tree(alias)
+    cfg = json.loads((alias / ".nift/config.json").read_text())
+    cfg["config"]["incremental-mode"] = "hybrid"
+    write(alias, ".nift/config.json", json.dumps(cfg))
+    out = run(alias, "build")
+    check("alias hybrid-exp->hybrid: no rebuild", "built " not in out.stdout, out.stdout)
+    check("alias hybrid-exp->hybrid: outputs stable", tree(alias) == before_alias)
+    cfg["config"]["incremental-mode"] = "hybrid-exp"
+    write(alias, ".nift/config.json", json.dumps(cfg))
+    out = run(alias, "build")
+    check("alias hybrid->hybrid-exp: no rebuild", "built " not in out.stdout, out.stdout)
+    # A page-info file written by the original hybrid implementation lacks
+    # hybrid-stamps and must be invalidated rather than trusted.
+    legacy = scratch / "legacy-hybrid"; legacy.mkdir(); setup(legacy, "hash", count=3)
+    run(legacy, "build", "--all")
+    target_info = info(legacy, "p/0")
+    raw = json.loads(target_info.read_text())
+    raw.pop("hybrid-stamps", None)
+    target_info.chmod(0o600); target_info.write_text(json.dumps(raw))
+    cfg = json.loads((legacy / ".nift/config.json").read_text())
+    cfg["config"]["incremental-mode"] = "hybrid"
+    write(legacy, ".nift/config.json", json.dumps(cfg))
+    out = run(legacy, "build")
+    check("legacy hybrid metadata: invalidated safely", "3 files rebuilt successfully" in out.stdout and
+          "hybrid-stamps" in target_info.read_text(), (out.stdout, target_info.read_text()))
+    root = scratch / "switch-resume"; root.mkdir(); setup(root, "hash")
     run(root, "build", "--all")
     cfg = json.loads((root / ".nift/config.json").read_text())
     cfg["config"]["incremental-mode"] = "hybrid-exp"
     write(root, ".nift/config.json", json.dumps(cfg))
     out = run(root, "build")
     check("switch: one safe rebuild", "12 files rebuilt successfully" in out.stdout, out.stdout)
-    check("switch: new stamps written", "hybrid-stamps" in info(root, "p/0").read_text())
-    # Switch back to hash: compatible numeric hashes remain valid.
-    cfg["config"]["incremental-mode"] = "hash"
-    write(root, ".nift/config.json", json.dumps(cfg))
-    out = run(root, "build")
-    check("switch back: clean", "up to date" in out.stdout, out.stdout)
     # Corrupt/remove witness and cache recovery stays safe.
     w = root / ".nift/public/tracked-validation.bin"
     if w.exists(): w.write_bytes(b"garbage")
@@ -321,6 +360,57 @@ def modes_and_recovery(scratch):
     out = run(side, "build", ok=False)
     check("sidecar missing dependency fails", out.returncode != 0 and "extra.txt" in (out.stdout + out.stderr), out.stdout + out.stderr)
 
+def safety_regressions(scratch):
+    # Old/incompatible compact stamps are re-verified by content hash once,
+    # then refreshed without rebuilding unchanged pages.
+    root = scratch / "stamp-epoch"; root.mkdir(); setup(root, count=3)
+    run(root, "build", "--all")
+    target = info(root, "p/0")
+    doc = json.loads(target.read_text())
+    doc["hybrid-stamps"] = ";".join(["0" * 16] * len(doc["dependencies"]))
+    target.chmod(0o600); target.write_text(json.dumps(doc))
+    out = run(root, "build", env={"NIFT_HYBRID_STATS": "1"})
+    check("stamp epoch: unknown stamps re-verified without rebuild", "built " not in out.stdout, out.stdout)
+    st = stats(out.stderr)
+    check("stamp epoch: hashes and refreshes metadata", st and st[0] >= 1 and st[2] >= 1, st)
+    out = run(root, "build", env={"NIFT_HYBRID_STATS": "1"})
+    st = stats(out.stderr)
+    check("stamp epoch: next no-op hashes zero", st and st[0] == 0 and st[2] == 0, st)
+
+    # A directory dependency's own stat fields do not change when a child file
+    # changes; hybrid must hash directory dependencies rather than trust a stamp.
+    root = scratch / "dir-dependency"; root.mkdir(); setup(root, count=2)
+    write(root, "data/assets/child.txt", "one\n")
+    write(root, "content/p/0.deps.json", json.dumps({"dependencies": ["data/assets"]}))
+    run(root, "build", "--all")
+    write(root, "data/assets/child.txt", "two\n")
+    out = run(root, "build")
+    check("directory dependency: child edit rebuilds", "built p/0" in out.stdout, out.stdout)
+    check("directory dependency: clean afterwards", "up to date" in run(root, "status").stdout)
+
+    # Shared cached bytes read before a page's post-build hook rewrites the
+    # source must not certify the new metadata for the old content.
+    root = scratch / "shared-source-race"; root.mkdir(); setup(root, count=2)
+    cfg = json.loads((root / ".nift/config.json").read_text())
+    cfg["config"]["build-threads"] = 1
+    write(root, ".nift/config.json", json.dumps(cfg))
+    write(root, "templates/template.html", "D:$[page.title]|@input('data/shared.txt')|@content")
+    write(root, "data/shared.txt", "OLD\n")
+    tracked = json.loads((root / ".nift/tracked.json").read_text())
+    tracked["tracked"][0]["post-build"] = "scripts/rewrite.f"
+    write(root, ".nift/tracked.json", json.dumps(tracked))
+    write(root, "scripts/rewrite.f",
+          'f := file("data/shared.txt")\n'
+          'f.open("w")\nf.write("NEW\\n")\nf.save()\nf.close()\n')
+    run(root, "build", "--all")
+    check("shared source race: first build saw old bytes", "OLD" in page(root, "p/1"), page(root, "p/1"))
+    out = run(root, "build")
+    check("shared source race: second build repairs cached page",
+          "NEW" in page(root, "p/1"), (page(root, "p/0"), page(root, "p/1"), out.stdout))
+    check("shared source race: clean afterwards", "up to date" in run(root, "status").stdout, out.stdout)
+    out = run(root, "build")
+    check("shared source race: final no-op", "built " not in out.stdout, out.stdout)
+
 with tempfile.TemporaryDirectory(prefix="nift-hybrid-exp-") as td:
     scratch = pathlib.Path(td)
     local_matrix(scratch)
@@ -328,4 +418,5 @@ with tempfile.TemporaryDirectory(prefix="nift-hybrid-exp-") as td:
     relocation(scratch)
     targeted_then_global(scratch)
     modes_and_recovery(scratch)
-print(f"PASS hybrid-exp ({CHECKS} checks)")
+    safety_regressions(scratch)
+print(f"PASS hybrid mode ({CHECKS} checks)")

@@ -1,5 +1,10 @@
 # Advanced templating — Nift v4.1 development
 
+Project renderer selection is configured in `.nift/config.json` (`template-engine`:
+`legacy` by default, opt-in `vm` with pre-execution fallback, or `vm-strict`);
+`NIFT_VM_TEMPLATES` overrides it for a run. Switching engines invalidates page
+metadata. See the website configuration docs for precedence and cache rules.
+
 Most Nift projects should continue to centre `@input`, `@content` and `@path`. The v4.1 expression features are optional tools for templates that genuinely need state or reusable computation.
 
 ```text

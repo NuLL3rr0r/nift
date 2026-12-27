@@ -40,6 +40,7 @@ public:
     std::string relative(const std::filesystem::path& path) const override { return state_.relative(path); }
     const std::string& output_dir() const override { return state_.config().output_dir; }
     int build_threads() const override { return state_.config().build_threads; }
+    const std::string& template_engine() const override { return state_.config().template_engine; }
 
     std::filesystem::path content_path(const TrackedInfo& info) const override { return state_.content_path(info); }
     std::filesystem::path output_path(const TrackedInfo& info) const override { return state_.output_path(info); }

@@ -79,6 +79,8 @@ struct DependencyTime {
 };
 struct DependencyStatus {
     bool exists = false;
+    bool is_regular = false;
+    bool is_directory = false;
     DependencyTime mtime;
     std::error_code error;
     // Experimental hybrid-mode metadata. Populated from the same single

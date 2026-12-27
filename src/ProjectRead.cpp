@@ -201,7 +201,8 @@ bool load_config(const fs::path& root, Config& config, std::string& error) {
         !string_field(value, "output-dir", config.output_dir) ||
         !string_field(value, "output-ext", config.output_ext) ||
         !string_field(value, "default-template", config.default_template) ||
-        !string_field(value, "incremental-mode", config.incremental_mode)) {
+        !string_field(value, "incremental-mode", config.incremental_mode) ||
+        !string_field(value, "template-engine", config.template_engine)) {
         error = "config string fields must contain JSON strings";
         return false;
     }
@@ -283,7 +284,12 @@ bool load_config(const fs::path& root, Config& config, std::string& error) {
 
     if (config.incremental_mode != "modified" && config.incremental_mode != "hash" &&
         config.incremental_mode != "hybrid" && config.incremental_mode != "hybrid-exp") {
-        error = "incremental-mode must be modified, hash, hybrid or hybrid-exp (experimental)";
+        error = "incremental-mode must be modified, hash or hybrid (hybrid-exp is a legacy alias)";
+        return false;
+    }
+    if (config.template_engine != "legacy" && config.template_engine != "vm" &&
+        config.template_engine != "vm-strict") {
+        error = "template-engine must be legacy, vm or vm-strict";
         return false;
     }
 
@@ -369,7 +375,7 @@ bool load_config(const fs::path& root, Config& config, std::string& error) {
     // never believe a setting is honoured when it is not.
     static const std::unordered_set<std::string> known_config_keys = {
         "content-dir", "content-ext", "output-dir", "output-ext",
-        "default-template", "incremental-mode", "build-threads",
+        "default-template", "incremental-mode", "template-engine", "build-threads",
         "contracts", "minify-exts", "schemas", "taxonomies", "strict-values", "optional-content", "no-warn", "tasks",
         "pre build", "post build", "pre build -all", "post build -all", "pre build --auto", "post build --auto", "pre build --repair", "post build --repair",
     };
@@ -1759,7 +1765,8 @@ static bool ensure_tracking_index(const fs::path& root, const Config& config,
 namespace {
 constexpr std::size_t kOverlayHeaderSize = 144;
 constexpr char kOverlayMagic[16] = {'N','I','F','T','T','R','K','O','V','2','\0','\0','\0','\0','\0','\0'};
-constexpr std::uint32_t kOverlayVersion = 2;
+constexpr std::uint32_t kOverlayVersionLegacy = 2;
+constexpr std::uint32_t kOverlayVersion = 3;
 constexpr std::size_t kOverlayOpHeaderSize = 32;
 [[maybe_unused]] static std::uint32_t max_overlay_ops() {
     static const std::uint32_t value = [] {
@@ -1788,7 +1795,9 @@ constexpr std::size_t kOverlayOpHeaderSize = 32;
 constexpr char kWalMagic[16] = {'N','I','F','T','W','A','L','1','\0','\0','\0','\0','\0','\0','\0','\0'};
 constexpr std::size_t kWalHeaderSize = 48;
 struct OverlayHeader {
+    std::uint32_t version = kOverlayVersion;
     std::uint64_t base_source_hash = 0, base_source_size = 0;
+    std::uint64_t array_close = 0;
     std::uint32_t base_count = 0, final_count = 0, op_count = 0;
     std::uint64_t base_mtime_sec = 0, base_ctime_sec = 0;
     std::uint32_t base_mtime_ns = 0, base_ctime_ns = 0;
@@ -1808,9 +1817,9 @@ struct OverlayState {
     OverlayHeader header;
     std::vector<OverlayOp> ops;
     std::string payload;
-    std::unordered_map<std::string, const OverlayOp*> added_final;
-    std::unordered_set<std::string> base_suppressed;
-    std::vector<std::string> add_order;
+    std::unordered_map<std::string_view, OverlayOp*> added_final;
+    std::unordered_set<std::string_view> base_suppressed;
+    std::vector<OverlayOp*> add_order;
 };
 static void put32(std::string& out, std::size_t at, std::uint32_t v) { std::memcpy(out.data() + at, &v, 4); }
 static void put64(std::string& out, std::size_t at, std::uint64_t v) { std::memcpy(out.data() + at, &v, 8); }
@@ -1842,31 +1851,49 @@ static bool read_base_cache_header(const fs::path& root, const Config& config, c
 [[maybe_unused]] static void put_header(std::string& out, const OverlayHeader& h) {
     out.assign(kOverlayHeaderSize, '\0');
     std::memcpy(out.data(), kOverlayMagic, 16);
-    put32(out, 16, kOverlayVersion); put32(out, 20, 0);
+    put32(out, 16, h.version); put32(out, 20, 0);
     put64(out, 24, h.base_source_hash); put64(out, 32, h.base_source_size);
-    put32(out, 40, h.base_count); put32(out, 44, h.final_count); put32(out, 48, h.op_count); put32(out, 52, 0);
+    put32(out, 40, h.base_count); put32(out, 44, h.final_count); put32(out, 48, h.op_count);
+    put32(out, 52, static_cast<std::uint32_t>(h.array_close & 0xffffffffu));
     put64(out, 56, h.head_size); put64(out, 64, static_cast<std::uint64_t>(h.head_mtime_sec));
     put32(out, 72, h.head_mtime_ns); put32(out, 76, 0);
-    put64(out, 80, static_cast<std::uint64_t>(h.head_ctime_sec)); put32(out, 88, h.head_ctime_ns); put32(out, 92, 0);
+    put64(out, 80, static_cast<std::uint64_t>(h.head_ctime_sec)); put32(out, 88, h.head_ctime_ns);
+    put32(out, 92, static_cast<std::uint32_t>(h.array_close >> 32));
     put64(out, 96, h.base_mtime_sec); put32(out, 104, h.base_mtime_ns); put32(out, 108, 0);
     put64(out, 112, h.base_ctime_sec); put32(out, 120, h.base_ctime_ns); put32(out, 124, 0);
     put64(out, 128, h.payload_size); put64(out, 136, h.payload_hash);
 }
+static std::uint64_t overlay_payload_hash(std::uint32_t version, std::uint64_t array_close,
+                                           std::string_view payload) {
+    if (version == kOverlayVersion) {
+        std::uint64_t hash = filesystem::hash_bytes_update(filesystem::kHashBytesSeed,
+                                                           &array_close, sizeof(array_close));
+        return filesystem::hash_bytes_update(hash, payload.data(), payload.size());
+    }
+    return filesystem::hash_bytes(std::string(payload));
+}
 static bool parse_overlay_header(const std::string& file, OverlayHeader& h, std::string_view& payload) {
     if (file.size() < kOverlayHeaderSize) return false;
     const char* p = file.data();
-    if (std::memcmp(p, kOverlayMagic, 16) != 0 || get32(p, 16) != kOverlayVersion) return false;
+    if (std::memcmp(p, kOverlayMagic, 16) != 0) return false;
+    const std::uint32_t version = get32(p, 16);
+    if (version != kOverlayVersionLegacy && version != kOverlayVersion) return false;
+    h.version = version;
     h.base_source_hash = get64(p, 24); h.base_source_size = get64(p, 32);
     h.base_count = get32(p, 40); h.final_count = get32(p, 44); h.op_count = get32(p, 48);
     h.head_size = get64(p, 56);
     h.head_mtime_sec = static_cast<std::int64_t>(get64(p, 64)); h.head_mtime_ns = get32(p, 72);
     h.head_ctime_sec = static_cast<std::int64_t>(get64(p, 80)); h.head_ctime_ns = get32(p, 88);
+    h.array_close = version == kOverlayVersion
+        ? (static_cast<std::uint64_t>(get32(p, 52)) |
+           (static_cast<std::uint64_t>(get32(p, 92)) << 32))
+        : 0;
     h.base_mtime_sec = get64(p, 96); h.base_mtime_ns = get32(p, 104);
     h.base_ctime_sec = get64(p, 112); h.base_ctime_ns = get32(p, 120);
     h.payload_size = get64(p, 128); h.payload_hash = get64(p, 136);
     if (h.payload_size != file.size() - kOverlayHeaderSize) return false;
     payload = std::string_view(file.data() + kOverlayHeaderSize, static_cast<std::size_t>(h.payload_size));
-    return filesystem::hash_bytes(std::string(payload)) == h.payload_hash;
+    return overlay_payload_hash(version, h.array_close, payload) == h.payload_hash;
 }
 static bool head_stamp_matches(const OverlayHeader& h, const SourceStamp& stamp) {
     return stamp.valid && !(stamp.mtime_nanoseconds == 0 && stamp.ctime_nanoseconds == 0) &&
@@ -1893,6 +1920,7 @@ static bool head_stamp_matches(const OverlayHeader& h, const SourceStamp& stamp)
 }
 static bool parse_overlay_ops(std::string_view payload, std::uint32_t expected_ops, OverlayState& st) {
     st.ops.clear(); st.added_final.clear(); st.base_suppressed.clear(); st.add_order.clear();
+    st.ops.reserve(expected_ops);
     const char* p = payload.data(); const char* end = p + payload.size();
     std::uint32_t count = 0;
     while (p < end) {
@@ -1915,14 +1943,18 @@ static bool parse_overlay_ops(std::string_view payload, std::uint32_t expected_o
         ++count;
     }
     if (p != end || count != expected_ops) return false;
-    for (const auto& op : st.ops) {
+    st.added_final.reserve(expected_ops);
+    for (auto& op : st.ops) {
+        const std::string_view op_name(op.info.name);
         if (op.kind == 2) {
-            st.base_suppressed.insert(op.info.name);
-            auto it = st.added_final.find(op.info.name);
+            auto it = st.added_final.find(op_name);
             if (it != st.added_final.end()) st.added_final.erase(it);
+            else st.base_suppressed.insert(op_name);
         } else {
-            st.base_suppressed.insert(op.info.name);
-            st.added_final[op.info.name] = &op;
+            // An add replaces a base entry only when an earlier remove in this
+            // overlay already suppressed it; a brand-new name needs no base
+            // suppression entry (and must not accumulate as a tombstone).
+            st.added_final[op_name] = &op;
         }
     }
     // Final add order is the order of each surviving entry's last add
@@ -1930,10 +1962,11 @@ static bool parse_overlay_ops(std::string_view payload, std::uint32_t expected_o
     // or duplicate position in the add list.
     st.add_order.clear();
     st.add_order.reserve(st.added_final.size());
-    for (const auto& op : st.ops) {
+    for (auto& op : st.ops) {
         if (op.kind != 1) continue;
-        auto it = st.added_final.find(op.info.name);
-        if (it != st.added_final.end() && it->second == &op) st.add_order.push_back(op.info.name);
+        const std::string_view op_name(op.info.name);
+        auto it = st.added_final.find(op_name);
+        if (it != st.added_final.end() && it->second == &op) st.add_order.push_back(&op);
     }
     return true;
 }
@@ -1943,7 +1976,10 @@ static bool read_overlay_state(const fs::path& root, OverlayState& st) {
     if (!bytes) return false;
     std::string_view payload;
     if (!parse_overlay_header(*bytes, st.header, payload)) return false;
-    st.payload.assign(payload.data(), payload.size());
+    const std::size_t payload_offset = static_cast<std::size_t>(payload.data() - bytes->data());
+    const std::size_t payload_size = payload.size();
+    st.payload = std::move(*bytes);
+    payload = std::string_view(st.payload.data() + payload_offset, payload_size);
     if (!parse_overlay_ops(payload, st.header.op_count, st)) return false;
     st.exists = true;
     return true;
@@ -2257,6 +2293,15 @@ static bool recover_tracking_transaction(const fs::path& root) {
 }
 } // namespace
 
+#ifndef _WIN32
+static bool load_tracked_targets_batch_impl(const fs::path& root, const Config& config,
+                                            const std::vector<std::string>& requested_names,
+                                            std::vector<TrackedInfo>& entries,
+                                            std::vector<unsigned char>& found_flags,
+                                            std::size_t& total_count, std::string& error,
+                                            const OverlayState* preloaded_overlay);
+#endif
+
 void clear_tracking_overlay(const fs::path& root) {
     std::error_code ec;
     fs::remove(root / ".nift/public/tracked-overlay.bin", ec);
@@ -2298,27 +2343,48 @@ static bool sidecar_in_directory(const fs::path& dir) {
     if (!try_load_tracked_cache(root, config, base, st.header.base_source_hash, tracked_config_hash(config),
                                 st.header.base_source_size, fast_content_dir, nullptr, nullptr, &base_stamp)) return false;
     if (base.size() != st.header.base_count) return false;
-    for (const auto& name : st.add_order) {
-        auto it = st.added_final.find(name);
-        if (it == st.added_final.end()) continue;
-        const TrackedInfo& info = it->second->info;
-        if (tracking_template_conflicts(root, config, info)) return false;
-        (void)fast_content_dir;
+    std::unordered_map<std::string, bool> sidecar_dirs;
+    auto matches_mapped_path = [](std::string_view dir, std::string_view mapped, std::string_view ext,
+                                  const std::string& path) {
+        if (path.size() != dir.size() + mapped.size() + ext.size()) return false;
+        return std::string_view(path).substr(0, dir.size()) == dir &&
+               std::string_view(path).substr(dir.size(), mapped.size()) == mapped &&
+               std::string_view(path).substr(dir.size() + mapped.size()) == ext;
+    };
+    for (const OverlayOp* op : st.add_order) {
+        const TrackedInfo& info = op->info;
+        std::string mapped_storage;
+        std::string_view mapped = info.name;
+        if (info.name == "/") mapped = "index";
+        else if (!info.name.empty() && info.name.back() == '/') {
+            mapped_storage = info.name;
+            mapped_storage += "index";
+            mapped = mapped_storage;
+        }
+        if (!info.template_path.empty() &&
+            (matches_mapped_path(fast_content_dir, mapped, config.content_ext, info.template_path) ||
+             matches_mapped_path(fast_output_dir, mapped, config.output_ext, info.template_path))) return false;
 #ifndef _WIN32
-        const std::string content_rel = fast_content_dir + mapped_name(info) + config.content_ext;
+        const std::string content_rel = fast_content_dir + std::string(mapped) + config.content_ext;
         const std::size_t slash = content_rel.find_last_of('/');
         const fs::path parent_dir = slash == std::string::npos
             ? root / "." : root / fs::path(content_rel.substr(0, slash));
-        if (sidecar_in_directory(parent_dir)) return false;
+        const std::string dir_key = parent_dir.string();
+        const auto cached = sidecar_dirs.find(dir_key);
+        bool has_sidecar = false;
+        if (cached != sidecar_dirs.end()) has_sidecar = cached->second;
+        else {
+            has_sidecar = sidecar_in_directory(parent_dir);
+            sidecar_dirs.emplace(dir_key, has_sidecar);
+        }
+        if (has_sidecar) return false;
 #endif
     }
-    tracked.clear(); tracked.reserve(base.size() + st.added_final.size());
+    tracked.clear(); tracked.reserve(base.size() + st.add_order.size());
     for (auto& info : base) if (!st.base_suppressed.count(info.name)) tracked.emplace_back(std::move(info));
     std::size_t add_order = 0;
-    for (const auto& name : st.add_order) {
-        auto it = st.added_final.find(name);
-        if (it == st.added_final.end()) continue;
-        TrackedInfo info = it->second->info;
+    for (OverlayOp* op : st.add_order) {
+        TrackedInfo info = std::move(op->info);
         info.order = st.header.base_count + add_order++;
         tracked.emplace_back(std::move(info));
     }
@@ -2650,8 +2716,9 @@ bool mutate_tracking_registry(const fs::path& root, const Config& config,
         std::vector<unsigned char> lookup_present;
         std::size_t lookup_total = 0;
         std::string lookup_error;
-        if (!load_tracked_targets_batch(root, config, lookup_names, lookup_entries, lookup_present,
-                                        lookup_total, lookup_error)) return unsupported_failure();
+        if (!load_tracked_targets_batch_impl(root, config, lookup_names, lookup_entries, lookup_present,
+                                              lookup_total, lookup_error, existing ? &st : nullptr))
+            return unsupported_failure();
         std::unordered_map<std::string, std::size_t> lookup_index;
         lookup_index.reserve(lookup_names.size() * 2);
         for (std::size_t i = 0; i < lookup_names.size(); ++i)
@@ -2681,9 +2748,13 @@ bool mutate_tracking_registry(const fs::path& root, const Config& config,
         }
     }
     const std::size_t final_count = current_count + adds - removes;
-    if ((h.op_count + mutations.size() > max_overlay_ops()) || (st.payload.size() > max_overlay_bytes())) {
-        // Compaction: materialise once, write canonical JSON atomically and
-        // retire derived caches; next open rebuilds them.
+    const bool explicit_full_compaction =
+        std::getenv("NIFT_TRACKING_OVERLAY_MAX_OPS") != nullptr ||
+        std::getenv("NIFT_TRACKING_OVERLAY_MAX_BYTES") != nullptr;
+    if (explicit_full_compaction &&
+        ((h.op_count + mutations.size() > max_overlay_ops()) || (st.payload.size() > max_overlay_bytes()))) {
+        // Explicit maintenance compaction: materialise once, write canonical
+        // JSON atomically and retire derived caches; next open rebuilds them.
         std::vector<TrackedInfo> tracked;
         std::string compaction_error;
         if (!load_tracking(root, config, tracked, compaction_error)) return false;
@@ -2706,7 +2777,7 @@ bool mutate_tracking_registry(const fs::path& root, const Config& config,
     for (const auto& m : mutations) {
         if (m.kind != TrackingMutation::Kind::Remove) continue;
         std::uint64_t rs = 0, re = 0;
-        auto added_it = st.added_final.find(m.info.name);
+        auto added_it = st.added_final.find(std::string_view(m.info.name));
         if (added_it != st.added_final.end()) {
             rs = added_it->second->json_start;
             re = rs + added_it->second->json_len;
@@ -2734,22 +2805,31 @@ bool mutate_tracking_registry(const fs::path& root, const Config& config,
     auto ws_f = [&](std::size_t q) { while (q < json_size && (d[q]==' '||d[q]=='\n'||d[q]=='\r'||d[q]=='\t')) ++q; return q; };
     std::size_t array_close = static_cast<std::size_t>(index.array_close);
     if (existing) {
-        // Added entries are always appended immediately before the tracked
-        // array close; removals blank in place. The last add's recorded end is
-        // therefore the current close position even if the base had trailing
-        // properties or earlier adds were later removed.
-        std::uint64_t appended_end = 0;
-        for (const auto& op : st.ops) {
-            if (op.kind != 1) continue;
-            if (op.json_start > json_size || op.json_len > json_size - op.json_start) {
+        if (h.version == kOverlayVersion) {
+            if (h.array_close == 0 || h.array_close >= json_size) {
                 ::munmap(map, json_size);
                 return unsupported_failure();
             }
-            appended_end = std::max(appended_end, op.json_start + op.json_len);
-        }
-        if (appended_end != 0) {
-            if (appended_end >= json_size) { ::munmap(map, json_size); return unsupported_failure(); }
-            array_close = static_cast<std::size_t>(appended_end);
+            // Authenticated v3 header records the live array-close position;
+            // net compaction can remove the most recently appended entry.
+            array_close = static_cast<std::size_t>(h.array_close);
+        } else {
+            // Legacy v2 overlay files did not carry the current array close:
+            // derive it from the last recorded add (history retained by that
+            // writer).
+            std::uint64_t appended_end = 0;
+            for (const auto& op : st.ops) {
+                if (op.kind != 1) continue;
+                if (op.json_start > json_size || op.json_len > json_size - op.json_start) {
+                    ::munmap(map, json_size);
+                    return unsupported_failure();
+                }
+                appended_end = std::max(appended_end, op.json_start + op.json_len);
+            }
+            if (appended_end != 0) {
+                if (appended_end >= json_size) { ::munmap(map, json_size); return unsupported_failure(); }
+                array_close = static_cast<std::size_t>(appended_end);
+            }
         }
     }
     if (array_close >= json_size || d[array_close] != ']') {
@@ -2759,26 +2839,35 @@ bool mutate_tracking_registry(const fs::path& root, const Config& config,
     struct PatchRange { std::uint64_t begin, end; std::string fill; };
     std::vector<PatchRange> blanks;
     std::vector<std::pair<std::uint64_t,std::uint64_t>> suffix_set; // trailing removed spans
-    for (const auto& sp : remove_spans) {
+    // Resolve each removed span's following surviving object from right to
+    // left. Contiguous removed entries inherit the next span's outcome, so a
+    // trailing batch is O(n) instead of rescanning every later object per span.
+    struct SpanOutcome { bool suffix = false; std::uint64_t next_start = 0; };
+    std::vector<SpanOutcome> span_outcomes(remove_spans.size());
+    for (std::size_t i = remove_spans.size(); i-- > 0;) {
+        const auto& sp = remove_spans[i];
         std::size_t q = ws_f(static_cast<std::size_t>(sp.second));
-        bool next_survivor = false; std::uint64_t next_start = 0;
         while (q < json_size) {
             q = ws_f(q);
             if (q >= json_size) break;
-            if (d[q] == ']') break;
-            if (d[q] == ',') { ++q; q = ws_f(q); continue; }
-            if (d[q] != '{') break;
-            auto it = std::lower_bound(remove_spans.begin(), remove_spans.end(), std::make_pair(static_cast<std::uint64_t>(q), std::uint64_t(0)));
-            if (it != remove_spans.end() && it->first == q) {
-                std::size_t be = 0;
-                if (!object_bounds(d, json_size, q, be)) break;
-                q = ws_f(be);
-                continue;
-            }
-            next_survivor = true; next_start = q; break;
+            if (d[q] == ',') { ++q; continue; }
+            break;
         }
-        if (next_survivor) blanks.push_back({sp.first, next_start, {}});
-        else suffix_set.push_back(sp);
+        if (q >= json_size || d[q] == ']') {
+            span_outcomes[i].suffix = true;
+        } else if (d[q] == '{') {
+            if (i + 1 < remove_spans.size() && remove_spans[i + 1].first == q)
+                span_outcomes[i] = span_outcomes[i + 1];
+            else
+                span_outcomes[i].next_start = q;
+        } else {
+            span_outcomes[i].suffix = true;
+        }
+    }
+    for (std::size_t i = 0; i < remove_spans.size(); ++i) {
+        const auto& sp = remove_spans[i];
+        if (span_outcomes[i].suffix) suffix_set.push_back(sp);
+        else blanks.push_back({sp.first, span_outcomes[i].next_start, {}});
     }
     if (!suffix_set.empty()) {
         // All suffix removals collapse into one range from previous survivor's
@@ -2825,23 +2914,67 @@ bool mutate_tracking_registry(const fs::path& root, const Config& config,
         append_bytes.append(d + array_close, json_size - array_close);
     }
     ::munmap(map, json_size);
-    // Build new overlay payload / header.
-    std::string new_payload = st.payload;
+    // Build the new overlay from the final net delta rather than appending
+    // every historical operation. This keeps churn (add/remove/re-add) and
+    // batch additions from growing the overlay without bound, and avoids a
+    // full registry rewrite on large tracking batches. An entry that overrides
+    // a previously removed base entry retains its base-suppression op.
+    struct NetAdd {
+        const TrackedInfo* info = nullptr;
+        std::uint64_t json_start = 0;
+        std::uint32_t json_len = 0;
+    };
+    std::vector<NetAdd> net_adds;
+    std::unordered_set<std::string_view> removed_this_batch;
+    for (const auto& m : mutations)
+        if (m.kind == TrackingMutation::Kind::Remove) removed_this_batch.insert(m.info.name);
+    net_adds.reserve(st.add_order.size() + adds);
+    for (const OverlayOp* op : st.add_order) {
+        if (removed_this_batch.count(std::string_view(op->info.name))) continue;
+        net_adds.push_back({&op->info, op->json_start, op->json_len});
+    }
     std::size_t add_ptr = 0;
     for (const auto& m : mutations) {
-        if (m.kind == TrackingMutation::Kind::Add) {
-            const std::uint64_t start = static_cast<std::uint64_t>(array_close + added_spans[add_ptr].first);
-            const std::uint32_t len = static_cast<std::uint32_t>(added_spans[add_ptr].second);
-            append_op(new_payload, 1, start, len, m.info);
-            ++add_ptr;
-        } else {
-            append_op(new_payload, 2, 0, 0, m.info);
-        }
+        if (m.kind != TrackingMutation::Kind::Add) continue;
+        const std::uint64_t start = static_cast<std::uint64_t>(array_close + added_spans[add_ptr].first);
+        const std::uint32_t len = static_cast<std::uint32_t>(added_spans[add_ptr].second);
+        net_adds.push_back({&m.info, start, len});
+        ++add_ptr;
+    }
+    std::unordered_set<std::string_view> final_base_suppressed = st.base_suppressed;
+    std::unordered_set<std::string_view> final_added_names;
+    final_added_names.reserve(net_adds.size());
+    for (const auto& add : net_adds) final_added_names.insert(add.info->name);
+    for (const auto& m : mutations) {
+        if (m.kind != TrackingMutation::Kind::Remove) continue;
+        if (st.added_final.find(std::string_view(m.info.name)) == st.added_final.end())
+            final_base_suppressed.insert(m.info.name);
+    }
+    std::string new_payload;
+    new_payload.reserve(st.payload.size() + mutations.size() * 96);
+    std::size_t overlay_ops = 0;
+    auto add_remove_op = [&](std::string_view name) {
+        append_op(new_payload, 2, 0, 0, TrackedInfo{std::string(name), {}, {}, {}});
+        ++overlay_ops;
+    };
+    for (const auto& add : net_adds) {
+        if (final_base_suppressed.count(add.info->name)) add_remove_op(add.info->name);
+        append_op(new_payload, 1, add.json_start, add.json_len, *add.info);
+        ++overlay_ops;
+    }
+    for (const auto& name : final_base_suppressed) {
+        if (!final_added_names.count(name)) add_remove_op(name);
     }
     h.final_count = static_cast<std::uint32_t>(final_count);
-    h.op_count += static_cast<std::uint32_t>(mutations.size());
+    h.op_count = static_cast<std::uint32_t>(overlay_ops);
     h.payload_size = new_payload.size();
-    h.payload_hash = filesystem::hash_bytes(new_payload);
+    h.version = kOverlayVersion;
+    h.array_close = static_cast<std::uint64_t>(array_close);
+    if (!append_bytes.empty()) {
+        const std::size_t suffix_bytes = json_size - array_close;
+        h.array_close = static_cast<std::uint64_t>(array_close + append_bytes.size() - suffix_bytes);
+    }
+    h.payload_hash = overlay_payload_hash(h.version, h.array_close, new_payload);
     std::string new_overlay(kOverlayHeaderSize, '\0');
     // Placeholder header; final head stamp is filled after applying JSON patch.
     std::string final_overlay;
@@ -3558,11 +3691,12 @@ bool load_tracking(const fs::path& root, const Config& config, std::vector<Track
 
 
 #ifndef _WIN32
-bool load_tracked_targets_batch(const fs::path& root, const Config& config,
-                                const std::vector<std::string>& requested_names,
-                                std::vector<TrackedInfo>& entries,
-                                std::vector<unsigned char>& found_flags,
-                                std::size_t& total_count, std::string& error) {
+static bool load_tracked_targets_batch_impl(const fs::path& root, const Config& config,
+                                            const std::vector<std::string>& requested_names,
+                                            std::vector<TrackedInfo>& entries,
+                                            std::vector<unsigned char>& found_flags,
+                                            std::size_t& total_count, std::string& error,
+                                            const OverlayState* preloaded_overlay) {
     (void)error;
     entries.assign(requested_names.size(), TrackedInfo{});
     found_flags.assign(requested_names.size(), 0);
@@ -3576,16 +3710,26 @@ bool load_tracked_targets_batch(const fs::path& root, const Config& config,
     const fs::path source_path = root / ".nift/tracked.json";
     const SourceStamp current_stamp = source_stamp_of(source_path);
     if (!current_stamp.valid) return false;
-    OverlayState overlay;
+    OverlayState local_overlay;
+    const OverlayState* overlay_ptr = preloaded_overlay;
     SourceStamp stamp = current_stamp;
     bool has_overlay = false;
-    if (read_overlay_state(root, overlay)) {
-        if (!head_stamp_matches(overlay.header, current_stamp)) return false;
-        stamp = SourceStamp{overlay.header.base_source_size,
-                            static_cast<std::int64_t>(overlay.header.base_mtime_sec),
-                            overlay.header.base_mtime_ns,
-                            static_cast<std::int64_t>(overlay.header.base_ctime_sec),
-                            overlay.header.base_ctime_ns, true};
+    if (overlay_ptr) {
+        if (!head_stamp_matches(overlay_ptr->header, current_stamp)) return false;
+        stamp = SourceStamp{overlay_ptr->header.base_source_size,
+                            static_cast<std::int64_t>(overlay_ptr->header.base_mtime_sec),
+                            overlay_ptr->header.base_mtime_ns,
+                            static_cast<std::int64_t>(overlay_ptr->header.base_ctime_sec),
+                            overlay_ptr->header.base_ctime_ns, true};
+        has_overlay = true;
+    } else if (read_overlay_state(root, local_overlay)) {
+        overlay_ptr = &local_overlay;
+        if (!head_stamp_matches(overlay_ptr->header, current_stamp)) return false;
+        stamp = SourceStamp{overlay_ptr->header.base_source_size,
+                            static_cast<std::int64_t>(overlay_ptr->header.base_mtime_sec),
+                            overlay_ptr->header.base_mtime_ns,
+                            static_cast<std::int64_t>(overlay_ptr->header.base_ctime_sec),
+                            overlay_ptr->header.base_ctime_ns, true};
         has_overlay = true;
     }
     const fs::path cache_path = root / ".nift/public/tracked-cache.bin";
@@ -3623,7 +3767,7 @@ bool load_tracked_targets_batch(const fs::path& root, const Config& config,
     if (cache_generation_ns > current_unix_ns() + 86400000000000ull) { ::close(fd); return false; }
     if (stored_config_hash != tracked_config_hash(config) ||
         stored_size != stamp.size || count < large_project_threshold() || count > (1u << 27) ||
-        (has_overlay && (stored_source_hash != overlay.header.base_source_hash || count != overlay.header.base_count)) ||
+        (has_overlay && (stored_source_hash != overlay_ptr->header.base_source_hash || count != overlay_ptr->header.base_count)) ||
         template_count > (1u << 20) ||
         geti64(64) != stamp.mtime_seconds || get32(72) != stamp.mtime_nanoseconds ||
         geti64(80) != stamp.ctime_seconds || get32(88) != stamp.ctime_nanoseconds ||
@@ -3775,10 +3919,26 @@ bool load_tracked_targets_batch(const fs::path& root, const Config& config,
     };
     const std::uint64_t hashes_offset = index_offset;
     const std::uint64_t indices_offset = index_indices_offset;
+    // Large batches are faster to resolve against an in-memory copy of the
+    // sorted index than with millions of random pread probes. Small lookups
+    // keep the bounded-pread path.
+    const bool bulk_index = requested_names.size() >= 65536 && count <= (1u << 24);
+    std::vector<std::uint64_t> bulk_hashes;
+    std::vector<std::uint32_t> bulk_indices;
+    if (bulk_index) {
+        bulk_hashes.resize(count);
+        bulk_indices.resize(count);
+        if (!pread_at(hashes_offset, bulk_hashes.data(),
+                      static_cast<std::size_t>(count) * sizeof(std::uint64_t)) ||
+            !pread_at(indices_offset, bulk_indices.data(),
+                      static_cast<std::size_t>(count) * sizeof(std::uint32_t))) return false;
+    }
     auto hash_at = [&](std::size_t i, std::uint64_t& value) -> bool {
+        if (bulk_index) { value = bulk_hashes[i]; return true; }
         return read_u64(hashes_offset + static_cast<std::uint64_t>(i) * sizeof(std::uint64_t), value);
     };
     auto index_at = [&](std::size_t i, std::uint32_t& value) -> bool {
+        if (bulk_index) { value = bulk_indices[i]; return true; }
         return read_u32(indices_offset + static_cast<std::uint64_t>(i) * sizeof(std::uint32_t), value);
     };
     std::vector<unsigned char> verified_blocks(static_cast<std::size_t>((index_block_count + 7) / 8), 0);
@@ -3794,13 +3954,20 @@ bool load_tracked_targets_batch(const fs::path& root, const Config& config,
         const std::size_t records = std::min<std::size_t>(kIndexBlockRecords, static_cast<std::size_t>(count) - start);
         std::array<unsigned char, 64 * sizeof(std::uint64_t)> hash_block{};
         std::array<unsigned char, 64 * sizeof(std::uint32_t)> index_block{};
-        if (!pread_at(hashes_offset + static_cast<std::uint64_t>(start) * sizeof(std::uint64_t),
-                      hash_block.data(), records * sizeof(std::uint64_t))) return false;
-        if (!pread_at(indices_offset + static_cast<std::uint64_t>(start) * sizeof(std::uint32_t),
-                      index_block.data(), records * sizeof(std::uint32_t))) return false;
-        const std::uint64_t actual = tracked_index_block_checksum(
-            reinterpret_cast<const char*>(hash_block.data()),
-            reinterpret_cast<const char*>(index_block.data()), records, legacy_v5);
+        const char* hash_bytes = nullptr;
+        const char* index_bytes = nullptr;
+        if (bulk_index) {
+            hash_bytes = reinterpret_cast<const char*>(bulk_hashes.data() + start);
+            index_bytes = reinterpret_cast<const char*>(bulk_indices.data() + start);
+        } else {
+            if (!pread_at(hashes_offset + static_cast<std::uint64_t>(start) * sizeof(std::uint64_t),
+                          hash_block.data(), records * sizeof(std::uint64_t))) return false;
+            if (!pread_at(indices_offset + static_cast<std::uint64_t>(start) * sizeof(std::uint32_t),
+                          index_block.data(), records * sizeof(std::uint32_t))) return false;
+            hash_bytes = reinterpret_cast<const char*>(hash_block.data());
+            index_bytes = reinterpret_cast<const char*>(index_block.data());
+        }
+        const std::uint64_t actual = tracked_index_block_checksum(hash_bytes, index_bytes, records, legacy_v5);
         if (actual != stored) return false;
         verified_blocks[block >> 3] |= bit;
         return true;
@@ -3820,8 +3987,8 @@ bool load_tracked_targets_batch(const fs::path& root, const Config& config,
     };
     std::unordered_map<std::string, std::size_t> overlay_add_position;
     if (has_overlay) {
-        for (std::size_t i = 0; i < overlay.add_order.size(); ++i)
-            overlay_add_position.emplace(overlay.add_order[i], i);
+        for (std::size_t i = 0; i < overlay_ptr->add_order.size(); ++i)
+            overlay_add_position.emplace(overlay_ptr->add_order[i]->info.name, i);
     }
     std::unordered_map<std::string, std::size_t> seen_index;
     seen_index.reserve(requested_names.size());
@@ -3838,8 +4005,8 @@ bool load_tracked_targets_batch(const fs::path& root, const Config& config,
         seen_index.emplace(requested, requested_index);
         if (!valid_tracked_name(requested) || !simple_tracked_name(requested)) continue;
         if (has_overlay) {
-            auto added = overlay.added_final.find(requested);
-            if (added != overlay.added_final.end()) {
+            auto added = overlay_ptr->added_final.find(std::string_view(requested));
+            if (added != overlay_ptr->added_final.end()) {
                 TrackedInfo info = added->second->info;
                 if (tracking_template_conflicts(root, config, info)) return false;
                 auto pos = overlay_add_position.find(requested);
@@ -3849,7 +4016,7 @@ bool load_tracked_targets_batch(const fs::path& root, const Config& config,
                 found_flags[requested_index] = 1;
                 continue;
             }
-            if (overlay.base_suppressed.count(requested)) continue;
+            if (overlay_ptr->base_suppressed.count(std::string_view(requested))) continue;
         }
         const std::uint64_t wanted = tracked_name_hash(requested);
         std::size_t lo = 0, hi = count;
@@ -3895,8 +4062,17 @@ bool load_tracked_targets_batch(const fs::path& root, const Config& config,
         found_flags.clear();
         return false;
     }
-    total_count = has_overlay ? overlay.header.final_count : count;
+    total_count = has_overlay ? overlay_ptr->header.final_count : count;
     return true;
+}
+
+bool load_tracked_targets_batch(const fs::path& root, const Config& config,
+                                const std::vector<std::string>& requested_names,
+                                std::vector<TrackedInfo>& entries,
+                                std::vector<unsigned char>& found_flags,
+                                std::size_t& total_count, std::string& error) {
+    return load_tracked_targets_batch_impl(root, config, requested_names, entries, found_flags,
+                                           total_count, error, nullptr);
 }
 
 bool load_tracked_targets(const fs::path& root, const Config& config,

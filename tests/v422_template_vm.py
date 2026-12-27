@@ -42,7 +42,12 @@ def run(root, engine="legacy", *args, env=None, ok=True):
     stats = root / "stats.jsonl"
     if stats.exists(): stats.unlink()
     e = dict(BASE_ENV)
-    e["NIFT_VM_TEMPLATES"] = "0" if engine == "legacy" else ("fallback" if engine == "fallback" else "1")
+    if engine == "config":
+        e.pop("NIFT_VM_TEMPLATES", None)
+    else:
+        e["NIFT_VM_TEMPLATES"] = ("0" if engine == "legacy" else
+                                  "fallback" if engine == "fallback" else
+                                  "require" if engine == "require" else "1")
     e["NIFT_TEMPLATE_STATS"] = str(stats)
     if env: e.update(env)
     p = subprocess.run([NIFT, *args], cwd=root, env=e, capture_output=True, text=True)
@@ -342,5 +347,233 @@ with tempfile.TemporaryDirectory(prefix="nift-v422-tvm-") as td:
     _, sev = run(sv, "fallback", "build", "--all")
     check("script directive: fallback outputs match", outputs(sv) == outputs(sl))
     check("script directive: fallback reported", len(sev) == 2 and all(e["fallback"] and e["vm_executions"] == 0 for e in sev), sev)
+
+
+    # Multiline interpolations inside nested control blocks keep the legacy
+    # block-indentation contract. The Smithsonian agent record line below is
+    # the original collection interpolation with the migration's newline
+    # workaround removed; exact bytes are pinned, not merely legacy/VM parity.
+    record = {
+        "sets": ["Peenemünde Technical Reports\n(Fort Bliss / Putkammer Collection)"],
+        "lic": {"name": "CC0", "uri": "https://creativecommons.org/publicdomain/zero/1.0/"},
+        "rid": "ID1", "edan": "e1", "src": "https://x", "guid": "g1",
+    }
+    smith_line = ('<section class="rights"><h2>Data and rights</h2><dl><dt>Metadata licence</dt>'
+                  '<dd>@if(d.lic.uri){<a href="$[attr_escape(d.lic.uri)]" rel="license noopener noreferrer">'
+                  '$[html_escape(d.lic.name)]</a>} else {$[html_escape(d.lic.name)]}</dd>'
+                  '<dt>Record</dt><dd>$[html_escape(d.rid)] · $[html_escape(d.edan)]</dd>'
+                  '<dt>Source</dt><dd><a href="$[attr_escape(d.src)]" rel="noopener noreferrer">'
+                  'Authoritative upstream record</a></dd>@if(d.guid){<dt>GUID</dt>'
+                  '<dd>$[html_escape(d.guid)]</dd>}</dl>@if(d.sets){<p class="sets">Collections: '
+                  '@for(s : d.sets){<a href="/search?coll=$[attr_escape(s)]">$[html_escape(s)]</a> }'
+                  '</p>}<p class="note">Unofficial experiment.</p></section>')
+    smith_template = "$[d := inject('data/record.json')]\n" + smith_line + "\n@content\n"
+    smith_indent = " " * 382
+    smith_expected = (
+        '\n<section class="rights"><h2>Data and rights</h2><dl><dt>Metadata licence</dt>'
+        '<dd><a href="https://creativecommons.org/publicdomain/zero/1.0/" rel="license noopener noreferrer">'
+        'CC0</a></dd><dt>Record</dt><dd>ID1 · e1</dd><dt>Source</dt>'
+        '<dd><a href="https://x" rel="noopener noreferrer">Authoritative upstream record</a></dd>'
+        '<dt>GUID</dt><dd>g1</dd></dl><p class="sets">Collections: '
+        '<a href="/search?coll=Peenemünde Technical Reports\n' + smith_indent +
+        '(Fort Bliss / Putkammer Collection)">Peenemünde Technical Reports\n' + smith_indent +
+        '(Fort Bliss / Putkammer Collection)</a> </p><p class="note">Unofficial experiment.</p>'
+        '</section>\nbody\n')
+    for engine in ("legacy", "require"):
+        root = base / ("smithsonian-" + engine)
+        setup(root, smith_template, pages=1, content="body\n")
+        write(root, "data/record.json", json.dumps(record, ensure_ascii=False))
+        _, ev = run(root, engine, "build", "--all")
+        check(f"smithsonian {engine}: exact bytes", outputs(root) == {"p0.html": smith_expected.encode()},
+              outputs(root))
+        if engine == "require":
+            check("smithsonian require: VM executed", len(ev) == 1 and ev[0]["vm_executions"] >= 1 and
+                  not ev[0]["fallback"], ev)
+
+    s_value = "Peenemünde Technical Reports\n(Fort Bliss / Putkammer Collection)"
+    exact_cases = [
+        ("nested-inline", '<div class="x">@if(true){<p>@for(x : [1]){<span>'
+                          '$[attr_escape(s)]|$[html_escape(s)]</span>}</p>}</div>',
+         s_value,
+         '<div class="x"><p><span>Peenemünde Technical Reports\n' + " " * 18 +
+         '(Fort Bliss / Putkammer Collection)|Peenemünde Technical Reports\n' + " " * 18 +
+         '(Fort Bliss / Putkammer Collection)</span></p></div>\nbody'),
+        ("nested-blocks", '<div>\n  @if(true){\n    @for(x : [1,2]){\n      <p>$[s]</p>\n    }\n  }\n</div>',
+         s_value,
+         '<div>\n  <p>Peenemünde Technical Reports\n  (Fort Bliss / Putkammer Collection)</p>\n'
+         '  <p>Peenemünde Technical Reports\n  (Fort Bliss / Putkammer Collection)</p>\n</div>\nbody'),
+        ("crlf-tabs", '<div class="x">@if(true){<span>$[s]</span>}</div>', "A\r\n\tB\nC",
+         '<div class="x"><span>A\r\n' + " " * 15 + '\tB\n' + " " * 15 + 'C</span></div>\nbody'),
+        ("multiple-values", '<div class="x">@if(true){@for(x : [1,2]){$[s]|$[html_escape(s)];}}</div>',
+         "A\nB",
+         '<div class="x">A\n' + " " * 15 + 'B|A\n' + " " * 15 + 'B;A\n' + " " * 15 + 'B|A\n' +
+         " " * 15 + 'B;</div>\nbody'),
+        ("loop-iterations", '<div>@for(x : [1,2,3]){$[s]}</div>', "A\nB",
+         '<div>A\n' + " " * 5 + 'BA\n' + " " * 5 + 'BA\n' + " " * 5 + 'B</div>\nbody'),
+    ]
+    for label, body, value, expected in exact_cases:
+        legacy, vm = base / (label + "-legacy"), base / (label + "-vm")
+        template = "$[d := inject('data/record.json')]$[s := d.s]" + body + "\n@content"
+        for root in (legacy, vm):
+            setup(root, template, pages=1, content="body\n")
+            write(root, "data/record.json", json.dumps({"s": value}, ensure_ascii=False))
+        run(legacy, "legacy", "build", "--all")
+        _, ev = run(vm, "require", "build", "--all")
+        check(f"{label}: legacy exact bytes", outputs(legacy) == {"p0.html": expected.encode()},
+              outputs(legacy))
+        check(f"{label}: VM exact bytes", outputs(vm) == outputs(legacy), outputs(vm))
+        check(f"{label}: require executed VM", ev and all(e["vm_executions"] >= 1 and not e["fallback"] for e in ev), ev)
+
+    # Targeted, incremental, full and clean builds keep the same bytes.
+    build_legacy, build_vm = base / "smithsonian-build-legacy", base / "smithsonian-build-vm"
+    for root in (build_legacy, build_vm):
+        setup(root, smith_template, pages=2, content="body-PAGE\n")
+        write(root, "data/record.json", json.dumps(record, ensure_ascii=False))
+    run(build_legacy, "legacy", "build", "--all")
+    _, initial_ev = run(build_vm, "require", "build", "--all")
+    check("smithsonian builds: initial exact", outputs(build_vm) == outputs(build_legacy), outputs(build_vm))
+    check("smithsonian builds: initial VM executed", initial_ev and all(
+        e["vm_executions"] >= 1 and not e["fallback"] for e in initial_ev), initial_ev)
+    changed = dict(record, sets=["Updated Collection\nSecond Line"])
+    for root in (build_legacy, build_vm):
+        write(root, "data/record.json", json.dumps(changed, ensure_ascii=False))
+    run(build_legacy, "legacy", "build")
+    _, inc_ev = run(build_vm, "require", "build")
+    check("smithsonian builds: incremental parity", outputs(build_vm) == outputs(build_legacy), outputs(build_vm))
+    check("smithsonian builds: incremental VM executed", inc_ev and all(
+        e["vm_executions"] >= 1 and not e["fallback"] for e in inc_ev), inc_ev)
+    run(build_legacy, "legacy", "build", "p0")
+    _, target_ev = run(build_vm, "require", "build", "p0")
+    check("smithsonian builds: targeted parity", outputs(build_vm) == outputs(build_legacy), outputs(build_vm))
+    check("smithsonian builds: targeted VM executed", target_ev and all(
+        e["vm_executions"] >= 1 and not e["fallback"] for e in target_ev), target_ev)
+    run(build_legacy, "legacy", "build", "--all")
+    _, full_ev = run(build_vm, "require", "build", "--all")
+    check("smithsonian builds: full parity", outputs(build_vm) == outputs(build_legacy), outputs(build_vm))
+    clean = base / "smithsonian-build-clean"
+    shutil.copytree(build_vm, clean)
+    for info in (clean / ".nift/public").glob("*.info.json"):
+        info.unlink()
+    for generated in (clean / "public").rglob("*"):
+        if generated.is_file():
+            generated.unlink()
+    _, clean_ev = run(clean, "require", "build", "--all")
+    check("smithsonian builds: clean parity", outputs(clean) == outputs(build_legacy), outputs(clean))
+    check("smithsonian builds: clean VM executed", clean_ev and all(
+        e["vm_executions"] >= 1 and not e["fallback"] for e in clean_ev), clean_ev)
+
+
+    # Project-level template-engine configuration: persistent opt-in, env
+    # override precedence, invalid-value diagnostics, unsupported fallback and
+    # cache invalidation when the engine changes.
+    def set_engine(root, engine):
+        path = root / ".nift/config.json"
+        cfg = json.loads(path.read_text())
+        if engine is None:
+            cfg["config"].pop("template-engine", None)
+        else:
+            cfg["config"]["template-engine"] = engine
+        path.write_text(json.dumps(cfg))
+
+    # setup() creates a modified-mode project; exercise config in all modes.
+    for mode in ("modified", "hash", "hybrid", "hybrid-exp"):
+        for engine, expect_vm in (("legacy", False), ("vm", True), ("vm-strict", True)):
+            root = base / f"cfg-{mode}-{engine}"
+            setup(root, "$[page.title]|@content", pages=1, content="body-PAGE\n")
+            path = root / ".nift/config.json"
+            cfg = json.loads(path.read_text())
+            cfg["config"]["incremental-mode"] = mode
+            cfg["config"]["template-engine"] = engine
+            path.write_text(json.dumps(cfg))
+            p, ev = run(root, "config", "build", "--all")
+            check(f"config {mode} {engine}: build output", outputs(root)["p0.html"] == b"Title 0|body-0",
+                  (outputs(root), p.stdout, p.stderr))
+            check(f"config {mode} {engine}: VM usage", (len(ev) >= 1) == expect_vm, (p.stdout, p.stderr, ev))
+    # Environment override wins in both directions.
+    env_legacy = base / "cfg-env-legacy"
+    setup(env_legacy, "$[page.title]|@content", pages=1)
+    set_engine(env_legacy, "legacy")
+    _, ev = run(env_legacy, "legacy", "build", "--all", env={"NIFT_VM_TEMPLATES": "require"})
+    check("config env override: require enables VM", ev and all(e["vm_executions"] >= 1 for e in ev), ev)
+    env_vm = base / "cfg-env-vm"
+    setup(env_vm, "$[page.title]|@content", pages=1)
+    set_engine(env_vm, "vm")
+    _, ev = run(env_vm, "legacy", "build", "--all", env={"NIFT_VM_TEMPLATES": "0"})
+    check("config env override: 0 disables VM", ev == [], ev)
+    # vm falls back on admission refusal; vm-strict fails explicitly.
+    unsupported = "@script { return 1 }@content"
+    fb = base / "cfg-fallback"
+    setup(fb, unsupported, pages=1)
+    set_engine(fb, "vm")
+    p, ev = run(fb, "config", "build", "--all")
+    check("config vm: fallback output", outputs(fb)["p0.html"] == b"1body", outputs(fb))
+    check("config vm: fallback reported", ev and ev[0]["fallback"] and ev[0]["vm_executions"] == 0, ev)
+    strict = base / "cfg-strict-unsupported"
+    setup(strict, unsupported, pages=1)
+    set_engine(strict, "vm-strict")
+    p, _ = run(strict, "config", "build", "--all", ok=False)
+    check("config vm-strict: refusal diagnostic", p.returncode == 1 and
+          "NIFT_VM_TEMPLATES refused" in p.stderr, p.stderr)
+    # Invalid configured values are rejected by config loading.
+    bad_cfg = base / "cfg-invalid"
+    setup(bad_cfg, "@content", pages=1)
+    set_engine(bad_cfg, "vmm")
+    p, _ = run(bad_cfg, "config", "build", "--all", ok=False)
+    check("config invalid: diagnostic", p.returncode == 1 and
+          "template-engine must be legacy, vm or vm-strict" in p.stderr, p.stderr)
+    # Switching engines invalidates existing page metadata for global and
+    # targeted incremental builds, and switching back removes the marker.
+    switch = base / "cfg-switch"
+    setup(switch, "$[page.title]|@content", pages=2, content="body-PAGE\n")
+    run(switch, "config", "build", "--all")
+    info = switch / ".nift/public/p0.info.json"
+    check("config switch: legacy metadata has no engine", "template-engine" not in info.read_text())
+    set_engine(switch, "vm")
+    _, ev = run(switch, "config", "build")
+    check("config switch: global rebuild enters VM", ev and all(e["vm_executions"] >= 1 for e in ev), ev)
+    check("config switch: metadata records vm", '"template-engine": "vm"' in info.read_text())
+    set_engine(switch, "legacy")
+    _, ev = run(switch, "config", "build", "p0")
+    check("config switch: targeted rebuild leaves VM", ev == [], ev)
+    check("config switch: metadata cleared", "template-engine" not in info.read_text())
+    # The authoritative compact page-cache path is also engine-keyed.
+    auth = base / "cfg-authoritative"
+    setup(auth, "$[page.title]|@content", pages=8, content="body-PAGE\n")
+    auth_env = {"NIFT_INFO_PACK_THRESHOLD": "8"}
+    run(auth, "config", "build", "--all", env=auth_env)
+    page_cache = auth / ".nift/public/page-cache.bin"
+    check("config authoritative: compact cache created", page_cache.is_file())
+    cache_before = page_cache.stat().st_mtime_ns
+    set_engine(auth, "vm")
+    p, ev = run(auth, "config", "build", env=auth_env)
+    check("config authoritative: engine switch rebuilds", "page build metadata changed" in p.stdout, p.stdout)
+    check("config authoritative: VM executed on rebuild", ev and all(
+        e["vm_executions"] >= 1 for e in ev), ev)
+    check("config authoritative: cache rewritten", page_cache.stat().st_mtime_ns != cache_before)
+    p, ev = run(auth, "config", "build", env=auth_env)
+    check("config authoritative: next no-op stays VM-off", ev == [] and "up to date" in p.stdout, (p.stdout, ev))
+
+    # Content-only tracked pages (empty template path) must honor the selected
+    # renderer and environment modes instead of taking the legacy-only refusal.
+    for engine in ("vm", "vm-strict"):
+        root = base / ("template-less-" + engine)
+        setup(root, "$[page.title]|@content", pages=1, content="body-PAGE\n")
+        tracked = json.loads((root / ".nift/tracked.json").read_text())
+        tracked["tracked"][0]["template"] = ""
+        write(root, ".nift/tracked.json", json.dumps(tracked))
+        set_engine(root, engine)
+        p, ev = run(root, "config", "build", "--all")
+        check(f"template-less {engine}: build output", outputs(root)["p0.html"] == b"body-0\n", (p.stdout, p.stderr))
+        check(f"template-less {engine}: VM executed", ev and all(e["vm_executions"] >= 1 and not e["fallback"] for e in ev), ev)
+    for mode in ("fallback", "require"):
+        root = base / ("template-less-env-" + mode)
+        setup(root, "$[page.title]|@content", pages=1, content="body-PAGE\n")
+        tracked = json.loads((root / ".nift/tracked.json").read_text())
+        tracked["tracked"][0]["template"] = ""
+        write(root, ".nift/tracked.json", json.dumps(tracked))
+        set_engine(root, "legacy")
+        p, ev = run(root, mode, "build", "--all")
+        check(f"template-less env {mode}: build output", outputs(root)["p0.html"] == b"body-0\n", (p.stdout, p.stderr))
+        check(f"template-less env {mode}: VM executed", ev and all(e["vm_executions"] >= 1 for e in ev), ev)
 
 print(f"PASS v422 template VM ({CHECKS} checks)")

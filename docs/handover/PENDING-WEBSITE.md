@@ -47,6 +47,20 @@ Use this compact shape for new entries:
 
 ## Open items
 
+### v4.23.0 configuration, hybrid and batch-tracking documentation
+
+- Status: in progress (local website source edits prepared; not published)
+- Earliest release: 4.23.0
+- Website scope: `content/docs/configuration.html`, `incremental-builds.html`,
+  `templating.html`, `ai-agents.html`, `commands.html`, `installing.html`,
+  `changelog.html`, `how-nift-works.html`
+- Required update: document project-level `template-engine`
+  (`legacy`/`vm`/`vm-strict`, environment override, cache invalidation),
+  metadata-filtered `hybrid` and `hybrid-exp` alias/migration, net-delta batch
+  tracking and explicit maintenance compaction, and v4.23.0 release notes/link.
+- Timing: publish only with the v4.23.0 release because it describes behavior
+  absent from v4.22.0.
+
 None for v4.22.0. The v4.22.0 release website preparation is complete in
 website generated `public/main` commit `a40fbe5` and authoritative source
 `stage` commit `cff22ac` (in required generated-before-source order), built

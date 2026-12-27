@@ -50,6 +50,9 @@ Normalisations (the only ones; each is tested in tests/runtime2/rt_diff_selftest
      macOS /var -> /private/var)
   2. for site and workspace steps only, a whole stdout/stderr line
      `time taken: <number> seconds` (Nift's build summary) -> `$T`
+  3. the value of `"hybrid-stamps"` in `.nift/**/*.info.json` -> `<stamps>`
+     (machine-local metadata fingerprints differ across fresh copies); every
+     other page-info byte is compared byte-for-byte.
 Exit status: 0 when no unapproved difference, 1 otherwise, 2 on usage errors.
 """
 import argparse
@@ -70,6 +73,7 @@ import time
 HERE = os.path.dirname(os.path.abspath(__file__))
 CONTENT = {}   # file fingerprint -> normalised bytes (small files), for reports
 TIME_LINE_RE = re.compile(rb"(?m)^time taken: [0-9.eE+-]+ seconds$")
+HYBRID_STAMPS_RE = re.compile(rb'("hybrid-stamps": ")[^"]*(")')
 CHANNELS = ("exit", "stdout", "stderr", "combined", "files", "home", "tmp", "trace", "ctx-order")
 GOLDEN_SUFFIXES = (".stdout", ".stderr", ".exit", ".args", ".env", ".stdin", ".expect")
 
@@ -498,6 +502,12 @@ def snapshot(top, roots):
             except OSError as error:
                 entries[rel] = "unreadable:%s" % error.errno
                 continue
+            if rel.endswith(".info.json") and "/.nift/" in "/" + rel:
+                # Hybrid metadata fingerprints contain machine-local
+                # ctime/inode/mtime/size values, which legitimately differ
+                # between fresh copies of the same project. Replace only the
+                # field value so all other page-info bytes stay byte-exact.
+                data = HYBRID_STAMPS_RE.sub(rb'\1<stamps>\2', data)
             entries[rel] = "%o:%s:%d" % (mode, hashlib.sha256(data).hexdigest(), len(data))
             if len(data) <= 8192:
                 CONTENT[entries[rel]] = data

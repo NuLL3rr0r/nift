@@ -53,7 +53,10 @@ void PageObserver::stream_open(const fs::path& path) {
     result_.dependencies.insert(host_.relative(path));
     // Hashed at open: an edit made while the page streams the file leaves the
     // recorded snapshot different from the file, so the next build rebuilds.
-    if (snapshot_wanted()) host_.observe_dependency_hash(path, filesystem::hash_path_streamed(path));
+    if (snapshot_wanted()) {
+        const auto status = filesystem::dependency_status(path);
+        host_.observe_dependency_hash(path, filesystem::hash_path_streamed(path), &status);
+    }
 }
 
 void PageObserver::streamed_read(const fs::path& path, std::uint64_t, const std::uint64_t* hash) {
@@ -65,7 +68,8 @@ void PageObserver::streamed_read(const fs::path& path, std::uint64_t, const std:
 void PageObserver::metadata_read(const fs::path& path) {
     if (!mode_.observing) return;
     result_.dependencies.insert(host_.relative(path));
-    host_.observe_dependency_hash(path, filesystem::hash_path(path));
+    const auto status = filesystem::dependency_status(path);
+    host_.observe_dependency_hash(path, filesystem::hash_path(path), &status);
 }
 
 void PageObserver::written(const fs::path& path) {

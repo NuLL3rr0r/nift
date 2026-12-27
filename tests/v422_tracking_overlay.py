@@ -248,4 +248,114 @@ with tempfile.TemporaryDirectory(prefix="nift-v422-overlay-") as td:
     p = run(r, "mv", "a", "t", ok=False)
     check("mv: template=output conflict rejected", p.returncode != 0 and "template path" in p.stderr, p.stderr)
     check("mv: conflict left source tracked", names(r) == ["a"], names(r))
+    # Default policy: a large batch above the historical 2,048-op overlay
+    # threshold updates the net overlay instead of materialising/rewriting the
+    # full indexed registry. Cache/index snapshots stay untouched and only the
+    # requested batch work is paid.
+    r = scratch/"default-large-batch"; r.mkdir(); setup(r, n=8); run(r, "build", "--all")
+    cache_mtime = cache(r).stat().st_mtime_ns
+    index_mtime = index(r).stat().st_mtime_ns
+    manifest = r/"large-add.jsonl"
+    manifest.write_text("\n".join(json.dumps({"op":"add","name":f"large/{i}","title":f"L{i}","template":"templates/t.html"}) for i in range(2100)) + "\n")
+    run(r, "track", "--batch", str(manifest))
+    check("large batch: all additions present", len(names(r)) == 2108 and all(f"large/{i}" in names(r) for i in range(2100)), len(names(r)))
+    check("large batch: base cache untouched", cache(r).stat().st_mtime_ns == cache_mtime)
+    check("large batch: base index untouched", index(r).stat().st_mtime_ns == index_mtime)
+    check("large batch: overlay is net delta", overlay(r).is_file())
+    import struct
+    header = overlay(r).read_bytes()[:52]
+    base_count, final_count, op_count = struct.unpack_from("<III", header, 40)
+    check("large batch: overlay op count", op_count == 2100 and final_count == 2108, (base_count, final_count, op_count))
+    run(r, "status")
+    run(r, "build", "large/2099")
+    check("large batch: targeted build works", (r/"public/large/2099.html").is_file())
+    # Churn in the overlay stays bounded: removing and replacing entries keeps
+    # the net delta at the live additions rather than accumulating history.
+    churn = r/"large-churn.jsonl"
+    churn.write_text("\n".join(
+        [json.dumps({"op":"remove","name":f"large/{i}"}) for i in range(1000)] +
+        [json.dumps({"op":"add","name":f"large2/{i}","title":f"M{i}","template":"templates/t.html"}) for i in range(1000)]
+    ) + "\n")
+    run(r, "track", "--batch", str(churn))
+    header = overlay(r).read_bytes()[:52]
+    _, final_count, op_count = struct.unpack_from("<III", header, 40)
+    check("large batch churn: net delta bounded", op_count == 2100 and final_count == 2108, (final_count, op_count))
+    check("large batch churn: cache still untouched", cache(r).stat().st_mtime_ns == cache_mtime)
+    run(r, "status")
+    run(r, "build", "large2/999")
+    check("large batch churn: targeted output", (r/"public/large2/999.html").is_file())
+    # Removing the most recently appended entry must not lose the tracked
+    # array's live close offset for the next mutation.
+    last = scratch/"last-added"; last.mkdir(); setup(last, n=8); run(last, "build", "--all")
+    run(last, "track", "last/one", "One", "templates/t.html")
+    run(last, "untrack", "last/one")
+    run(last, "track", "last/two", "Two", "templates/t.html")
+    check("last added removal: next add applied", "last/two" in names(last) and "last/one" not in names(last), names(last))
+    run(last, "status")
+    run(last, "build", "last/two")
+    check("last added removal: targeted output", (last/"public/last/two.html").read_text() == "T:Two|")
+    # The live array-close offset is authenticated by the v3 overlay payload
+    # hash. A forged offset pointing at an interior ']' in a title string must
+    # not redirect JSON writes into that string.
+    hdr = overlay(last).read_bytes()[:144]
+    check("overlay header: v3 authenticated array_close", int.from_bytes(hdr[16:20], "little") == 3)
+    bad = scratch/"corrupt-array-close"; bad.mkdir(); setup(bad, n=8); run(bad, "build", "--all")
+    run(bad, "track", "bracket/x", "A]X", "templates/t.html")
+    raw = (bad/".nift/tracked.json").read_bytes()
+    title = b'"title":"A]X"'
+    at = raw.find(title)
+    interior = at + raw[at:].find(b']')
+    check("corrupt array_close: found interior bracket", at >= 0 and interior >= 0)
+    ov = bytearray(overlay(bad).read_bytes())
+    ov[52:56] = (interior & 0xffffffff).to_bytes(4, "little")
+    ov[92:96] = ((interior >> 32) & 0xffffffff).to_bytes(4, "little")
+    overlay(bad).write_bytes(bytes(ov))
+    p = subprocess.run([NIFT, "track", "c/new", "C", "templates/t.html"], cwd=bad,
+                       env=dict(ENV), text=True, capture_output=True)
+    parsed = json.loads((bad/".nift/tracked.json").read_text())
+    present = {e["name"] for e in parsed["tracked"]}
+    check("corrupt array_close: JSON remains valid", isinstance(parsed["tracked"], list), parsed)
+    check("corrupt array_close: prior entries intact", "bracket/x" in present, present)
+    if p.returncode == 0:
+        check("corrupt array_close: mutation succeeded only via safe fallback", "c/new" in present, present)
+    else:
+        check("corrupt array_close: rejected safely", "c/new" not in present, present)
+
+    # Non-contiguous base and overlay removals (with survivors between) use the
+    # forward span outcomes without changing membership or JSON validity.
+    mixed = scratch/"mixed-removals"; mixed.mkdir(); setup(mixed, n=8); run(mixed, "build", "--all")
+    run(mixed, "track", "ov/a", "A", "templates/t.html")
+    run(mixed, "track", "ov/b", "B", "templates/t.html")
+    run(mixed, "track", "ov/c", "C", "templates/t.html")
+    mixed_manifest = mixed/"mixed-remove.jsonl"
+    mixed_manifest.write_text("\n".join(json.dumps({"op":"remove","name":n}) for n in ("p/1", "ov/a", "ov/b")) + "\n")
+    run(mixed, "track", "--batch", str(mixed_manifest))
+    got = set(names(mixed))
+    check("mixed removal: expected survivors", got == {"p/0","p/2","p/3","p/4","p/5","p/6","p/7","ov/c"}, sorted(got))
+    check("mixed removal: JSON valid after suffix/overlay span patch", len(json.loads((mixed/".nift/tracked.json").read_text())["tracked"]) == 8)
+    run(mixed, "status")
+    run(mixed, "untrack", "ov/c")
+    check("mixed removal: final overlay survivor removed", set(names(mixed)) == {"p/0","p/2","p/3","p/4","p/5","p/6","p/7"}, names(mixed))
+
+    # Large batch lookup uses the bounded in-memory index path and still
+    # validates existence, names, and targeted lookup correctly.
+    bulk = scratch/"bulk-index"; bulk.mkdir(); setup(bulk, n=8); run(bulk, "build", "--all")
+    bulk_manifest = bulk/"bulk-add.jsonl"
+    with bulk_manifest.open("w") as f:
+        for i in range(66000):
+            f.write(json.dumps({"op":"add","name":f"bulk/{i}","title":f"B{i}","template":"templates/t.html"})+"\n")
+    run(bulk, "track", "--batch", str(bulk_manifest))
+    import struct as _struct
+    hdr = overlay(bulk).read_bytes()[:144]
+    base_count, final_count, op_count = _struct.unpack_from("<III", hdr, 40)
+    check("bulk index: overlay counts", base_count == 8 and final_count == 66008 and op_count == 66000,
+          (base_count, final_count, op_count))
+    got = names(bulk)
+    check("bulk index: names present", len(got) == 66008 and "bulk/0" in got and "bulk/65999" in got)
+    run(bulk, "status")
+    run(bulk, "build", "bulk/65999")
+    check("bulk index: targeted build", (bulk/"public/bulk/65999.html").is_file())
+    run(bulk, "untrack", "bulk/0")
+    check("bulk index: overlay removal", "bulk/0" not in names(bulk) and "bulk/1" in names(bulk))
+
 print(f"PASS v422 tracking overlay ({CHECKS} checks)")

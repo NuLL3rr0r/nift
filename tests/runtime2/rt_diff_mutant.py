@@ -190,6 +190,13 @@ def main():
             rewrite(lambda d: d.replace(b'"title": ', b'"title": "BOGUS",\n  "title": ', 1))
         elif mode == "x-info-number":
             rewrite(lambda d: re.sub(rb'("pagination-pages": )(\d+)', rb'\g<1>\g<2>.0', d))
+        elif mode == "x-info-hybrid-stamps":
+            # Mutate only after the final read-back step so behaviour and
+            # status output stay identical; this exercises snapshot
+            # normalisation of machine-local fingerprint values.
+            if args[:1] == ["status"]:
+                rewrite(lambda d: re.sub(rb'("hybrid-stamps": ")[^"]*(")',
+                                         rb'\g<1>MUTATED-STAMPS\g<2>', d))
         elif mode == "x-escape-write":
             # A write that escapes the working copy through `..`.
             open(os.path.join(cwd, "..", "rt-escape.txt"), "a").write("x")

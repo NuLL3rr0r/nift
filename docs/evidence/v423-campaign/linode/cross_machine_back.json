@@ -1,0 +1,16 @@
+{
+  "from": "linode-b (172.105.176.102) -> linode-a (172.105.168.68)",
+  "project": "/root/v423/xfer_back (different path from /root/v423/run/hybrid/xfer)",
+  "build": {
+    "wall_ms": 408.52,
+    "rss_kib": 19616,
+    "stdout": "\u2713 10000 tracked files are up to date\n",
+    "stats": {
+      "hashes": 30000,
+      "hash_bytes": 728905,
+      "metadata_refreshes": 10000,
+      "metadata_bytes": 508890
+    }
+  },
+  "result": "no rebuild on cache transfer back; metadata refreshed; 10k outputs preserved"
+}

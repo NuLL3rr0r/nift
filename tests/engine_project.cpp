@@ -285,6 +285,21 @@ void test_concurrent_project_renders(const fs::path& root) {
     CHECK(ok.load());
 }
 
+void test_configured_template_engine(const fs::path& base) {
+    const fs::path root = base / "vm-strict-project";
+    write_file(root / ".nift/config.json",
+               R"({"config":{"content-dir":"content/","content-ext":".html","output-dir":"public/","output-ext":".html","default-template":"templates/template.html","incremental-mode":"modified","template-engine":"vm-strict"}})");
+    write_file(root / ".nift/tracked.json",
+               R"({"tracked":[{"name":"p","title":"P","template":"templates/template.html"}]})");
+    write_file(root / "templates/template.html", "@script { return 1 }@content");
+    write_file(root / "content/p.html", "body");
+    nift::Engine engine(root);
+    CHECK(engine.is_open());
+    nift::RenderResult result = engine.render("p");
+    CHECK(!result.ok());
+    if (!result.ok()) CHECK(contains(result.error().message, "NIFT_VM_TEMPLATES refused"));
+}
+
 void test_standalone_unchanged() {
     // Default Engine() remains deterministic standalone (no project discovery).
     nift::Engine standalone;
@@ -308,6 +323,7 @@ int main() {
     test_host_binding_vs_contract(project);
     test_unknown_page_and_control_flow(project);
     test_failed_open_controlled(base);
+    test_configured_template_engine(base);
     test_pagination_through_public_api(project);
     test_zero_writes(project);
     test_concurrent_project_renders(project);

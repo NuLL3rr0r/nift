@@ -1,0 +1,301 @@
+{
+  "scale": 2000,
+  "workloads": {
+    "minimal": {
+      "v422legacy": {
+        "wall_ms": 229.98,
+        "rss_kib": 9984,
+        "files": 2000,
+        "digest": "2e4c98723b76a853676630a01e7d98695289abc4aad370441291838c00d88e76",
+        "vm_pages": 0,
+        "fallback_pages": 0
+      },
+      "v422vm": {
+        "wall_ms": 248.87,
+        "rss_kib": 11008,
+        "files": 2000,
+        "digest": "2e4c98723b76a853676630a01e7d98695289abc4aad370441291838c00d88e76",
+        "vm_pages": 2000,
+        "fallback_pages": 0
+      },
+      "v423legacy": {
+        "wall_ms": 225.36,
+        "rss_kib": 9856,
+        "files": 2000,
+        "digest": "2e4c98723b76a853676630a01e7d98695289abc4aad370441291838c00d88e76",
+        "vm_pages": 0,
+        "fallback_pages": 0
+      },
+      "v423vm": {
+        "wall_ms": 271.5,
+        "rss_kib": 11072,
+        "files": 2000,
+        "digest": "2e4c98723b76a853676630a01e7d98695289abc4aad370441291838c00d88e76",
+        "vm_pages": 2000,
+        "fallback_pages": 0
+      },
+      "outputs_equal_v422_v423_legacy": true,
+      "outputs_equal_v423_legacy_vm": true,
+      "outputs_equal_v422_legacy_v423_vm": true
+    },
+    "documentation": {
+      "v422legacy": {
+        "wall_ms": 281.56,
+        "rss_kib": 9752,
+        "files": 2000,
+        "digest": "26e77b389809d8141c7896bab308e926815438d2991849a5ae8601e8dcfcd1fe",
+        "vm_pages": 0,
+        "fallback_pages": 0
+      },
+      "v422vm": {
+        "wall_ms": 268.7,
+        "rss_kib": 11260,
+        "files": 2000,
+        "digest": "26e77b389809d8141c7896bab308e926815438d2991849a5ae8601e8dcfcd1fe",
+        "vm_pages": 2000,
+        "fallback_pages": 0
+      },
+      "v423legacy": {
+        "wall_ms": 258.26,
+        "rss_kib": 9856,
+        "files": 2000,
+        "digest": "26e77b389809d8141c7896bab308e926815438d2991849a5ae8601e8dcfcd1fe",
+        "vm_pages": 0,
+        "fallback_pages": 0
+      },
+      "v423vm": {
+        "wall_ms": 286.06,
+        "rss_kib": 11520,
+        "files": 2000,
+        "digest": "26e77b389809d8141c7896bab308e926815438d2991849a5ae8601e8dcfcd1fe",
+        "vm_pages": 2000,
+        "fallback_pages": 0
+      },
+      "outputs_equal_v422_v423_legacy": true,
+      "outputs_equal_v423_legacy_vm": true,
+      "outputs_equal_v422_legacy_v423_vm": true
+    },
+    "content_heavy": {
+      "v422legacy": {
+        "wall_ms": 516.23,
+        "rss_kib": 135976,
+        "files": 2000,
+        "digest": "f93eff592e7541f0bab678f091f580532f295ff8a9aae3cfb8eaa4cd9f78de29",
+        "vm_pages": 0,
+        "fallback_pages": 0
+      },
+      "v422vm": {
+        "wall_ms": 4958.52,
+        "rss_kib": 149412,
+        "files": 2000,
+        "digest": "f93eff592e7541f0bab678f091f580532f295ff8a9aae3cfb8eaa4cd9f78de29",
+        "vm_pages": 2000,
+        "fallback_pages": 0
+      },
+      "v423legacy": {
+        "wall_ms": 494.9,
+        "rss_kib": 136612,
+        "files": 2000,
+        "digest": "f93eff592e7541f0bab678f091f580532f295ff8a9aae3cfb8eaa4cd9f78de29",
+        "vm_pages": 0,
+        "fallback_pages": 0
+      },
+      "v423vm": {
+        "wall_ms": 4780.74,
+        "rss_kib": 149680,
+        "files": 2000,
+        "digest": "f93eff592e7541f0bab678f091f580532f295ff8a9aae3cfb8eaa4cd9f78de29",
+        "vm_pages": 2000,
+        "fallback_pages": 0
+      },
+      "outputs_equal_v422_v423_legacy": true,
+      "outputs_equal_v423_legacy_vm": true,
+      "outputs_equal_v422_legacy_v423_vm": true
+    },
+    "interactive": {
+      "v422legacy": {
+        "wall_ms": 225.08,
+        "rss_kib": 9724,
+        "files": 2000,
+        "digest": "6fbbdf47d2e725f1faf58e1043012c422ea23a8d695490cf6c71a9d1a5844d53",
+        "vm_pages": 0,
+        "fallback_pages": 0
+      },
+      "v422vm": {
+        "wall_ms": 216.17,
+        "rss_kib": 9984,
+        "files": 2000,
+        "digest": "6fbbdf47d2e725f1faf58e1043012c422ea23a8d695490cf6c71a9d1a5844d53",
+        "vm_pages": 0,
+        "fallback_pages": 2000
+      },
+      "v423legacy": {
+        "wall_ms": 242.1,
+        "rss_kib": 9984,
+        "files": 2000,
+        "digest": "6fbbdf47d2e725f1faf58e1043012c422ea23a8d695490cf6c71a9d1a5844d53",
+        "vm_pages": 0,
+        "fallback_pages": 0
+      },
+      "v423vm": {
+        "wall_ms": 237.47,
+        "rss_kib": 10112,
+        "files": 2000,
+        "digest": "6fbbdf47d2e725f1faf58e1043012c422ea23a8d695490cf6c71a9d1a5844d53",
+        "vm_pages": 0,
+        "fallback_pages": 2000
+      },
+      "outputs_equal_v422_v423_legacy": true,
+      "outputs_equal_v423_legacy_vm": true,
+      "outputs_equal_v422_legacy_v423_vm": true
+    },
+    "heterogeneous": {
+      "v422legacy": {
+        "wall_ms": 304.8,
+        "rss_kib": 50664,
+        "files": 2000,
+        "digest": "7da7036411844bce57d96b6efa2779046948afc7eb51019474e7dd3d67d8a0ce",
+        "vm_pages": 0,
+        "fallback_pages": 0
+      },
+      "v422vm": {
+        "wall_ms": 1711.06,
+        "rss_kib": 50308,
+        "files": 2000,
+        "digest": "7da7036411844bce57d96b6efa2779046948afc7eb51019474e7dd3d67d8a0ce",
+        "vm_pages": 2000,
+        "fallback_pages": 0
+      },
+      "v423legacy": {
+        "wall_ms": 311.76,
+        "rss_kib": 50580,
+        "files": 2000,
+        "digest": "7da7036411844bce57d96b6efa2779046948afc7eb51019474e7dd3d67d8a0ce",
+        "vm_pages": 0,
+        "fallback_pages": 0
+      },
+      "v423vm": {
+        "wall_ms": 1390.67,
+        "rss_kib": 50892,
+        "files": 2000,
+        "digest": "7da7036411844bce57d96b6efa2779046948afc7eb51019474e7dd3d67d8a0ce",
+        "vm_pages": 2000,
+        "fallback_pages": 0
+      },
+      "outputs_equal_v422_v423_legacy": true,
+      "outputs_equal_v423_legacy_vm": true,
+      "outputs_equal_v422_legacy_v423_vm": true
+    },
+    "complex_nested": {
+      "v422legacy": {
+        "wall_ms": 298.72,
+        "rss_kib": 9728,
+        "files": 2000,
+        "digest": "984d7288c348a7bd70731cfa24f9faf9b6af2f0214f26192155e2aeba5120d5a",
+        "vm_pages": 0,
+        "fallback_pages": 0
+      },
+      "v422vm": {
+        "wall_ms": 266.84,
+        "rss_kib": 11192,
+        "files": 2000,
+        "digest": "984d7288c348a7bd70731cfa24f9faf9b6af2f0214f26192155e2aeba5120d5a",
+        "vm_pages": 2000,
+        "fallback_pages": 0
+      },
+      "v423legacy": {
+        "wall_ms": 559.11,
+        "rss_kib": 9984,
+        "files": 2000,
+        "digest": "984d7288c348a7bd70731cfa24f9faf9b6af2f0214f26192155e2aeba5120d5a",
+        "vm_pages": 0,
+        "fallback_pages": 0
+      },
+      "v423vm": {
+        "wall_ms": 463.04,
+        "rss_kib": 11764,
+        "files": 2000,
+        "digest": "984d7288c348a7bd70731cfa24f9faf9b6af2f0214f26192155e2aeba5120d5a",
+        "vm_pages": 2000,
+        "fallback_pages": 0
+      },
+      "outputs_equal_v422_v423_legacy": true,
+      "outputs_equal_v423_legacy_vm": true,
+      "outputs_equal_v422_legacy_v423_vm": true
+    },
+    "museum_catalogue": {
+      "v422legacy": {
+        "wall_ms": 283.17,
+        "rss_kib": 9980,
+        "files": 2000,
+        "digest": "b4537c7bebc564994ab6b5c111459260478b52dba42dc55d94a2785eb32058b9",
+        "vm_pages": 0,
+        "fallback_pages": 0
+      },
+      "v422vm": {
+        "wall_ms": 278.27,
+        "rss_kib": 11776,
+        "files": 2000,
+        "digest": "b4537c7bebc564994ab6b5c111459260478b52dba42dc55d94a2785eb32058b9",
+        "vm_pages": 2000,
+        "fallback_pages": 0
+      },
+      "v423legacy": {
+        "wall_ms": 290.53,
+        "rss_kib": 9936,
+        "files": 2000,
+        "digest": "b4537c7bebc564994ab6b5c111459260478b52dba42dc55d94a2785eb32058b9",
+        "vm_pages": 0,
+        "fallback_pages": 0
+      },
+      "v423vm": {
+        "wall_ms": 310.76,
+        "rss_kib": 12028,
+        "files": 2000,
+        "digest": "b4537c7bebc564994ab6b5c111459260478b52dba42dc55d94a2785eb32058b9",
+        "vm_pages": 2000,
+        "fallback_pages": 0
+      },
+      "outputs_equal_v422_v423_legacy": true,
+      "outputs_equal_v423_legacy_vm": true,
+      "outputs_equal_v422_legacy_v423_vm": true
+    },
+    "shared_unique_deps": {
+      "v422legacy": {
+        "wall_ms": 240.72,
+        "rss_kib": 9856,
+        "files": 2000,
+        "digest": "dc57f468035cbd6448c6cd726803c2c1dc84ba1521ee2e9a5b775a96b4fee2b3",
+        "vm_pages": 0,
+        "fallback_pages": 0
+      },
+      "v422vm": {
+        "wall_ms": 294.56,
+        "rss_kib": 11904,
+        "files": 2000,
+        "digest": "dc57f468035cbd6448c6cd726803c2c1dc84ba1521ee2e9a5b775a96b4fee2b3",
+        "vm_pages": 2000,
+        "fallback_pages": 0
+      },
+      "v423legacy": {
+        "wall_ms": 243.1,
+        "rss_kib": 9852,
+        "files": 2000,
+        "digest": "dc57f468035cbd6448c6cd726803c2c1dc84ba1521ee2e9a5b775a96b4fee2b3",
+        "vm_pages": 0,
+        "fallback_pages": 0
+      },
+      "v423vm": {
+        "wall_ms": 312.65,
+        "rss_kib": 11772,
+        "files": 2000,
+        "digest": "dc57f468035cbd6448c6cd726803c2c1dc84ba1521ee2e9a5b775a96b4fee2b3",
+        "vm_pages": 2000,
+        "fallback_pages": 0
+      },
+      "outputs_equal_v422_v423_legacy": true,
+      "outputs_equal_v423_legacy_vm": true,
+      "outputs_equal_v422_legacy_v423_vm": true
+    }
+  }
+}

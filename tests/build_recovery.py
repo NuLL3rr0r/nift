@@ -118,9 +118,32 @@ def oracle(root, scratch):
     return snap
 
 
+def _normalized_page_info(data):
+    try:
+        doc = json.loads(data.decode())
+    except Exception:
+        return data
+    if isinstance(doc, dict):
+        doc.pop("hybrid-stamps", None)
+    return json.dumps(doc, sort_keys=True, separators=(",", ":")).encode()
+
+
 def same_as_clean(root, scratch, label):
     got, want = snapshot(root), oracle(root, scratch)
-    diff = sorted(k for k in set(got) | set(want) if got.get(k) != want.get(k))
+    diff = []
+    for k in sorted(set(got) | set(want)):
+        a, b = got.get(k), want.get(k)
+        if a == b:
+            continue
+        # New hybrid metadata embeds machine-local file stamps (inode/ctime)
+        # by design; outputs must still match byte-for-byte, and the portable
+        # page metadata is equal once those local stamps are excluded.
+        if k.endswith(".info.json") and a is not None and b is not None and \
+                _normalized_page_info(a) == _normalized_page_info(b):
+            continue
+        if k == ".nift/public/hybrid-refresh.bin":
+            continue
+        diff.append(k)
     check(f"{label}: output + page-info byte-identical to a clean build", not diff, ", ".join(diff[:6]))
     check(f"{label}: no failed-page list or backup files left",
           not (root / ".nift/failed.json").exists() and not list(root.rglob("*.nift-tmp-*")))
@@ -197,7 +220,10 @@ def equal_tick_allowance_contract(scratch):
         os.utime(root / "content/a.html", ns=(info_ns, info_ns))
         ok, allowed, out = settle(root)
         if mode == "hybrid":
-            check(f"equal-tick {mode}: unchanged source with equal stamp is a confirmed allowance", ok and allowed, out[-400:])
+            # Metadata/content stamps resolve equal-mtime sources; no extra
+            # conservative rebuild is needed.
+            check(f"equal-tick {mode}: unchanged source with equal stamp settles without allowance",
+                  ok and not allowed, out[-400:])
         else:  # modified mode: no tick-hash record for a forced stamp, same CP01 rule
             check(f"equal-tick {mode}: unchanged source with equal stamp settles", ok, out[-400:])
         stale = (root / "public/a.html").read_bytes()

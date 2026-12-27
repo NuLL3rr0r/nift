@@ -1,0 +1,202 @@
+{
+  "root": "/home/nick/Repositories/nift/v422-work/tmp/ov1m",
+  "binary": "/home/nick/Repositories/nift/v422-work/dev/nift",
+  "base_tracked": 1000000,
+  "workloads": {
+    "base_1m_no_overlay": {
+      "targeted_build_p0": {
+        "wall_ms": 572.61,
+        "rss_kib": 227840,
+        "rc": 0,
+        "stderr": ""
+      },
+      "sizes": {
+        ".nift/tracked.json": 74777794,
+        ".nift/public/tracked-cache.bin": 50902952,
+        ".nift/public/tracking-index.bin": 125096,
+        ".nift/public/tracked-overlay.bin": 0
+      },
+      "overlay": null
+    },
+    "overlay_1000": {
+      "add_wall_ms": {
+        "wall_ms": 114.19,
+        "rss_kib": 9464,
+        "rc": 0,
+        "stderr": ""
+      },
+      "sizes": {
+        ".nift/tracked.json": 74854574,
+        ".nift/public/tracked-cache.bin": 50902952,
+        ".nift/public/tracking-index.bin": 125096,
+        ".nift/public/tracked-overlay.bin": 71924
+      },
+      "overlay": {
+        "size": 71924,
+        "version": 3,
+        "base_count": 1000000,
+        "final_count": 1001000,
+        "op_count": 1000
+      },
+      "targeted_build_p0": {
+        "wall_ms": 671.47,
+        "rss_kib": 272664,
+        "rc": 0,
+        "stderr": ""
+      },
+      "targeted_build_new": {
+        "wall_ms": 684.55,
+        "rss_kib": 272616,
+        "rc": 0,
+        "stderr": ""
+      },
+      "further_add10": {
+        "wall_ms": 47.71,
+        "rss_kib": 8580,
+        "rc": 0,
+        "stderr": ""
+      },
+      "further_remove10": {
+        "wall_ms": 13.81,
+        "rss_kib": 8324,
+        "rc": 0,
+        "stderr": ""
+      }
+    },
+    "overlay_10000": {
+      "add_wall_ms": {
+        "wall_ms": 548.28,
+        "rss_kib": 24552,
+        "rc": 0,
+        "stderr": ""
+      },
+      "sizes": {
+        ".nift/tracked.json": 75573144,
+        ".nift/public/tracked-cache.bin": 50902952,
+        ".nift/public/tracking-index.bin": 125096,
+        ".nift/public/tracked-overlay.bin": 744704
+      },
+      "overlay": {
+        "size": 744704,
+        "version": 3,
+        "base_count": 1000000,
+        "final_count": 1010000,
+        "op_count": 10000
+      },
+      "targeted_build_p0": {
+        "wall_ms": 727.96,
+        "rss_kib": 276256,
+        "rc": 0,
+        "stderr": ""
+      },
+      "targeted_build_new": {
+        "wall_ms": 716.02,
+        "rss_kib": 276232,
+        "rc": 0,
+        "stderr": ""
+      },
+      "further_add10": {
+        "wall_ms": 77.56,
+        "rss_kib": 13764,
+        "rc": 0,
+        "stderr": ""
+      },
+      "further_remove10": {
+        "wall_ms": 35.44,
+        "rss_kib": 13676,
+        "rc": 0,
+        "stderr": ""
+      }
+    },
+    "overlay_100000": {
+      "add_wall_ms": {
+        "wall_ms": 4037.39,
+        "rss_kib": 212704,
+        "rc": 0,
+        "stderr": ""
+      },
+      "sizes": {
+        ".nift/tracked.json": 83021724,
+        ".nift/public/tracked-cache.bin": 50902952,
+        ".nift/public/tracking-index.bin": 125096,
+        ".nift/public/tracked-overlay.bin": 7742484
+      },
+      "overlay": {
+        "size": 7742484,
+        "version": 3,
+        "base_count": 1000000,
+        "final_count": 1100000,
+        "op_count": 100000
+      },
+      "targeted_build_p0": {
+        "wall_ms": 905.35,
+        "rss_kib": 320564,
+        "rc": 0,
+        "stderr": ""
+      },
+      "targeted_build_new": {
+        "wall_ms": 864.49,
+        "rss_kib": 320300,
+        "rc": 0,
+        "stderr": ""
+      },
+      "further_add10": {
+        "wall_ms": 326.94,
+        "rss_kib": 77568,
+        "rc": 0,
+        "stderr": ""
+      },
+      "further_remove10": {
+        "wall_ms": 332.66,
+        "rss_kib": 77200,
+        "rc": 0,
+        "stderr": ""
+      }
+    },
+    "overlay_1000000": {
+      "add_wall_ms": {
+        "wall_ms": 45605.09,
+        "rss_kib": 2067092,
+        "rc": 0,
+        "stderr": ""
+      },
+      "sizes": {
+        ".nift/tracked.json": 160200314,
+        ".nift/public/tracked-cache.bin": 50902952,
+        ".nift/public/tracking-index.bin": 125096,
+        ".nift/public/tracked-overlay.bin": 80420264
+      },
+      "overlay": {
+        "size": 80420264,
+        "version": 3,
+        "base_count": 1000000,
+        "final_count": 2000000,
+        "op_count": 1000000
+      },
+      "targeted_build_p0": {
+        "wall_ms": 3189.87,
+        "rss_kib": 764516,
+        "rc": 0,
+        "stderr": ""
+      },
+      "targeted_build_new": {
+        "wall_ms": 3197.99,
+        "rss_kib": 764400,
+        "rc": 0,
+        "stderr": ""
+      },
+      "further_add10": {
+        "wall_ms": 5632.85,
+        "rss_kib": 722140,
+        "rc": 0,
+        "stderr": ""
+      },
+      "further_remove10": {
+        "wall_ms": 5451.46,
+        "rss_kib": 722172,
+        "rc": 0,
+        "stderr": ""
+      }
+    }
+  }
+}

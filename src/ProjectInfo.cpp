@@ -16,6 +16,7 @@
 #include "JsonFile.h"
 #include "Parser.h"
 #include "BuildVmContext.h"
+#include "FeatureFlags.h"
 #include "rt/script_runner.h"
 #include "WatchList.h"
 
@@ -423,7 +424,8 @@ std::uint64_t compact_tracked_hash(const Config& config, const TrackedInfo& info
         h = filesystem::hash_bytes_update(h, &flags, sizeof(flags));
         h = filesystem::hash_bytes_update(h, &minify_version, sizeof(minify_version));
     }
-    (void)config;
+    const std::string_view engine = nift::flags::resolved_template_engine(config.template_engine);
+    if (engine != "legacy") hash_string(engine);
     return h;
 }
 std::uint64_t compact_hooks_hash(std::string_view hooks_signature, bool generic_hash) {
@@ -1723,41 +1725,48 @@ bool ProjectInfo::open_impl(const std::vector<std::string>* target_names) {
         if (!watch_->load(root)) return false;
         if (!config.strict_values && watch_->directories.empty()) {
             const bool modified_mode = config.incremental_mode == "modified";
-            std::vector<TrackedInfo> entries;
-            std::size_t count = 0;
-            std::string error;
-            std::size_t packed_count = 0;
+            bool metadata_prechecked = false;
+            bool packed_ok = false;
             bool packed_authoritative = false;
-            const bool loaded_targets = project_read::load_tracked_targets(root, config, *target_names, entries, count, error);
-            const bool threshold_ok = count >= info_pack_threshold();
-            bool metadata_ok = true;
+            std::size_t packed_count = 0;
             if (modified_mode) {
-                const bool packed_ok = packed_metadata_header_for_targets(packed_count, packed_authoritative);
-                metadata_ok = packed_ok && packed_authoritative &&
-                    (packed_count == count ||
-                     project_read::tracking_overlay_metadata_matches(root, config, packed_count));
+                packed_ok = packed_metadata_header_for_targets(packed_count, packed_authoritative);
+                metadata_prechecked = true;
             }
-            const bool hooks_ok = loaded_targets && project_read::discover_target_hooks(root, config, entries, error);
-            if (loaded_targets && threshold_ok && metadata_ok && hooks_ok) {
-                tracked = std::move(entries);
-                invalidate_tracked_indexes();
-                has_build_dependencies = false;
-                for (const auto& info : tracked)
-                    has_build_dependencies = has_build_dependencies || !info.pipeline().depends.empty();
-                load_failed_pages();
-                if (!failed_pages_dirty_) {
-                    partial_tracked_ = true;
-                    total_tracked_count_ = count;
-                    authoritative_metadata_ = modified_mode;
-                    fresh_metadata_ = false;
-                    converted_authoritative_ = false;
-                    reload_identity_catalogue();
-                    ensure_dir_snapshot_loaded();
-                    return true;
+            if (!metadata_prechecked || (packed_ok && packed_authoritative)) {
+                std::vector<TrackedInfo> entries;
+                std::size_t count = 0;
+                std::string error;
+                const bool loaded_targets = project_read::load_tracked_targets(root, config, *target_names, entries, count, error);
+                const bool threshold_ok = count >= info_pack_threshold();
+                bool metadata_ok = true;
+                if (modified_mode) {
+                    metadata_ok = packed_ok && packed_authoritative &&
+                        (packed_count == count ||
+                         project_read::tracking_overlay_metadata_matches(root, config, packed_count));
                 }
-                tracked.clear();
-                failed_pages_.clear();
-                failed_pages_dirty_ = false;
+                const bool hooks_ok = loaded_targets && project_read::discover_target_hooks(root, config, entries, error);
+                if (loaded_targets && threshold_ok && metadata_ok && hooks_ok) {
+                    tracked = std::move(entries);
+                    invalidate_tracked_indexes();
+                    has_build_dependencies = false;
+                    for (const auto& info : tracked)
+                        has_build_dependencies = has_build_dependencies || !info.pipeline().depends.empty();
+                    load_failed_pages();
+                    if (!failed_pages_dirty_) {
+                        partial_tracked_ = true;
+                        total_tracked_count_ = count;
+                        authoritative_metadata_ = modified_mode;
+                        fresh_metadata_ = false;
+                        converted_authoritative_ = false;
+                        reload_identity_catalogue();
+                        ensure_dir_snapshot_loaded();
+                        return true;
+                    }
+                    tracked.clear();
+                    failed_pages_.clear();
+                    failed_pages_dirty_ = false;
+                }
             }
         }
     }
@@ -2525,10 +2534,12 @@ const std::string* ProjectInfo::read_shared_source(const fs::path& path) const {
         std::lock_guard<std::mutex> lock(source_cache_mutex_);
         const auto existing = shared_source_cache_.find(key);
         if (existing != shared_source_cache_.end()) return existing->second.get();
+        const auto observed = filesystem::dependency_status(path);
         const auto read = filesystem::read_file_checked(path);
         if (!read) return nullptr;
         auto contents = std::make_unique<const std::string>(*read);
         const auto result = contents.get();
+        observed_source_statuses_.emplace(result, observed);
         shared_source_cache_.emplace(key, std::move(contents));
         return result;
     }
@@ -2542,6 +2553,7 @@ const std::string* ProjectInfo::read_shared_source(const fs::path& path) const {
     // (only successful reads are cached; the error path re-probes per render).
     // Do not convert a failed read into an empty file: that would silently
     // render unreadable content as empty instead of reporting it.
+    const auto observed = filesystem::dependency_status(path);
     const auto read = filesystem::read_file_checked(path);
     if (!read.has_value()) return nullptr;
     auto contents = std::make_unique<const std::string>(*read);
@@ -2550,6 +2562,7 @@ const std::string* ProjectInfo::read_shared_source(const fs::path& path) const {
         std::lock_guard<std::mutex> lock(source_cache_mutex_);
         auto [it, inserted] = shared_source_cache_.emplace(key, std::move(contents));
         if (!inserted) result = it->second.get();
+        else observed_source_statuses_.emplace(result, observed);
     }
     return result;
 }
@@ -2559,6 +2572,14 @@ std::uint64_t ProjectInfo::observed_source_hash(const std::string* bytes) const 
     auto [it, inserted] = observed_source_hashes_.emplace(bytes, 0);
     if (inserted) it->second = filesystem::hash_bytes(*bytes);
     return it->second;
+}
+
+bool ProjectInfo::observed_source_status(const std::string* bytes, filesystem::DependencyStatus& status) const {
+    std::lock_guard<std::mutex> lock(source_cache_mutex_);
+    const auto it = observed_source_statuses_.find(bytes);
+    if (it == observed_source_statuses_.end()) return false;
+    status = it->second;
+    return true;
 }
 
 std::shared_ptr<const json::Document> ProjectInfo::read_shared_json(const fs::path& path, std::string& error) const {
@@ -2790,6 +2811,7 @@ void ProjectInfo::reset_build_caches() {
         std::lock_guard<std::mutex> lock(source_cache_mutex_);
         shared_source_cache_.clear();
         observed_source_hashes_.clear();
+        observed_source_statuses_.clear();
         retired_sources_.clear();
     }
     {
@@ -2875,16 +2897,16 @@ bool ProjectInfo::metadata_path_is_safe(const fs::path& normalized, const fs::pa
 }
 
 namespace {
-// Experimental hybrid-exp dependency metadata. Keep this separate from the
-// established dependency-hashes format so hash/hybrid metadata and mode
-// switches remain byte-compatible. Stamps follow the sorted dependencies array.
+// Metadata-filtered hybrid dependency fingerprints. Keep this separate from
+// the established dependency-hashes format so hash/hybrid metadata and mode
+// switches remain byte-compatible. Stamps follow the sorted dependencies array;
+// hybrid-exp is a backwards-compatible alias for this implementation.
 //
 // Each stamp is a compact 96-bit fingerprint (16 base64url characters) of the
-// dependency's metadata fields (mtime, size, ctime, device, inode). Compared
-// with the original decimal text form this cuts per-page metadata overhead by
-// roughly half and avoids per-dependency decimal parsing. A legacy text stamp
-// never equals a 16-character token, so it is reconciled by content hash on the
-// first hybrid-exp build after an upgrade (no spurious page regeneration).
+// dependency's metadata fields (mtime, size, ctime, device, inode). Metadata
+// equality is a fast clean signal; a mismatch is reconciled by content hash.
+// A legacy text stamp never equals a 16-character token, so old metadata is
+// invalidated or refreshed safely on the first hybrid build after upgrade.
 constexpr std::size_t kHybridStampChars = 16;
 using HybridStampText = std::array<char, kHybridStampChars>;
 
@@ -2907,8 +2929,12 @@ HybridStampText encode_hybrid_stamp_text(const filesystem::DependencyStatus& sta
     put32(status.ctime.nanoseconds);
     put64(status.device);
     put64(status.inode);
-    std::uint64_t lane_a = 0x243f6a8885a308d3ull;
-    std::uint64_t lane_b = 0x13198a2e03707344ull;
+    // Version-2 safe stamps: v4.22 hybrid-exp values used a different domain
+    // and are treated as a mismatch so they are re-verified once by content
+    // hash before any metadata-only clean decision.
+    constexpr std::uint64_t stamp_domain = 0x9e3779b97f4a7c15ull;
+    std::uint64_t lane_a = hybrid_mix64(0x243f6a8885a308d3ull ^ stamp_domain);
+    std::uint64_t lane_b = hybrid_mix64(0x13198a2e03707344ull + stamp_domain);
     for (std::size_t i = 0; i < offset; i += 8) {
         std::uint64_t word = 0;
         std::memcpy(&word, fields + i, 8);
@@ -2936,6 +2962,12 @@ HybridStampText encode_hybrid_stamp_text(const filesystem::DependencyStatus& sta
 
 void append_hybrid_stamp_text(std::string& out, const HybridStampText& text) {
     out.append(text.data(), text.size());
+}
+
+HybridStampText unavailable_hybrid_stamp() {
+    HybridStampText out{};
+    out.fill('.');
+    return out;
 }
 
 bool hybrid_stamp_segment_from_document(const json::Document& document, const std::string& name,
@@ -2980,7 +3012,8 @@ bool replace_json_string_field(std::string& text, const std::string& key, const 
 bool ProjectInfo::dependency_changed(const fs::path& dependency, const filesystem::DependencyStatus& status,
                                      const filesystem::DependencyStatus& page_info_status,
                                      const json::Document& document, const std::string& name,
-                                     bool* hybrid_metadata_refresh) const {
+                                     bool* hybrid_metadata_refresh,
+                                     std::map<std::string, std::string>* verified_hybrid_stamps) const {
     if (!status.exists || status.error || !page_info_status.exists || page_info_status.error) return true;
     // v4.12 modified-mode rule: a dependency that is not older than the
     // page-info may have changed in the same timestamp tick, so rebuild
@@ -2991,22 +3024,33 @@ bool ProjectInfo::dependency_changed(const fs::path& dependency, const filesyste
     if (!snapshots.has(name) || !snapshots[name].is_string()) return true;
     const auto& value = snapshots[name].string;
     if (value.empty() || value.size() > 20 || value.find_first_not_of("0123456789") != std::string::npos) return true;
-    if (config.incremental_mode == "hybrid-exp") {
-        // Experimental metadata-filtered hash verification. Metadata equality is
-        // a fast clean signal; a metadata difference is reconciled by content
-        // hash, and an unchanged hash records a metadata-only refresh.
+    if (config.incremental_mode == "hybrid" || config.incremental_mode == "hybrid-exp") {
+        // Metadata-filtered hash verification. Metadata equality is a fast
+        // clean signal; a metadata difference is reconciled by a fresh content
+        // hash. Directory and special-file dependencies always compare hashes.
+        if (!status.is_regular) return value != std::to_string(current_hash_cached(dependency));
         std::string_view stored;
         if (!hybrid_stamp_segment_from_document(document, name, stored)) return true;
         const HybridStampText current = encode_hybrid_stamp_text(status);
         if (stored.size() == current.size() &&
             std::equal(stored.begin(), stored.end(), current.begin())) return false;
-        if (value == std::to_string(current_hash_cached(dependency))) {
-            if (hybrid_metadata_refresh) *hybrid_metadata_refresh = true;
-            return false;
+        const auto before = filesystem::dependency_status(dependency);
+        if (!before.exists || before.error || !before.is_regular) return true;
+        if (hybrid_stats_enabled_) {
+            hybrid_hash_files_.fetch_add(1, std::memory_order_relaxed);
+            hybrid_hash_bytes_.fetch_add(before.size, std::memory_order_relaxed);
         }
-        return true;
+        const auto current_hash = filesystem::hash_path(dependency);
+        if (value != std::to_string(current_hash)) return true;
+        const auto after = filesystem::dependency_status(dependency);
+        if (!after.exists || after.error || !after.is_regular) return true;
+        const HybridStampText verified = encode_hybrid_stamp_text(after);
+        if (verified != encode_hybrid_stamp_text(before)) return true;
+        if (hybrid_metadata_refresh) *hybrid_metadata_refresh = true;
+        if (verified_hybrid_stamps)
+            (*verified_hybrid_stamps)[name] = std::string(verified.data(), verified.size());
+        return false;
     }
-    if (config.incremental_mode == "hybrid" && status.mtime >= page_info_status.mtime) return true;
     return value != std::to_string(current_hash_cached(dependency));
 }
 
@@ -3242,19 +3286,30 @@ void ProjectInfo::apply_hybrid_refresh_overlay(const std::string& name,
 void ProjectInfo::queue_hybrid_refresh(const std::string& name,
                                        const filesystem::DependencyStatus& status,
                                        const json::Document& document,
-                                       DependencyStatusCache* cache) const {
+                                       DependencyStatusCache* cache,
+                                       const std::map<std::string, std::string>* verified_hybrid_stamps) const {
+    (void)cache;
     HybridRefreshRecord rec;
     rec.identity = hybrid_identity_of(status);
+    const HybridStampText unavailable = unavailable_hybrid_stamp();
     if (document.has("dependencies") && document["dependencies"].is_array()) {
         bool first = true;
         for (const auto& dependency : document["dependencies"].array) {
             if (!dependency.is_string()) continue;
             if (!first) rec.stamps.push_back(';');
             first = false;
-            const auto st = cache
-                ? cached_dependency_status(dependency.string, cache)
-                : filesystem::dependency_status((root / dependency.string).lexically_normal());
-            if (st.exists && !st.error) append_hybrid_stamp_text(rec.stamps, encode_hybrid_stamp_text(st));
+            std::string token(unavailable.data(), unavailable.size());
+            if (verified_hybrid_stamps) {
+                const auto verified = verified_hybrid_stamps->find(dependency.string);
+                if (verified != verified_hybrid_stamps->end()) token = verified->second;
+            }
+            if (token == std::string(unavailable.data(), unavailable.size())) {
+                std::string_view existing;
+                if (hybrid_stamp_segment_from_document(document, dependency.string, existing) &&
+                    existing.size() == unavailable.size())
+                    token.assign(existing.data(), existing.size());
+            }
+            rec.stamps.append(token);
         }
     }
     std::lock_guard<std::mutex> lock(hybrid_refresh_mutex_);
@@ -3326,7 +3381,8 @@ void ProjectInfo::flush_hybrid_refresh_overlay() const {
     hybrid_refresh_corrupt_ = false;
 }
 
-bool ProjectInfo::refresh_hybrid_metadata(const fs::path& page_info_path) const {
+bool ProjectInfo::refresh_hybrid_metadata(const fs::path& page_info_path,
+                                          const std::map<std::string, std::string>* verified_hybrid_stamps) const {
     auto bytes = filesystem::read_file_checked(page_info_path);
     if (!bytes) return false;
     json::Document document;
@@ -3334,13 +3390,24 @@ bool ProjectInfo::refresh_hybrid_metadata(const fs::path& page_info_path) const 
     if (!nift_json::parse(*bytes, document, parse_error) || !document.is_object() ||
         !document.has("dependencies") || !document["dependencies"].is_array()) return false;
     std::string stamps;
+    const HybridStampText unavailable = unavailable_hybrid_stamp();
     bool first = true;
     for (const auto& dependency : document["dependencies"].array) {
         if (!dependency.is_string()) return false;
         if (!first) stamps.push_back(';');
         first = false;
-        const auto status = filesystem::dependency_status((root / dependency.string).lexically_normal());
-        if (status.exists && !status.error) append_hybrid_stamp_text(stamps, encode_hybrid_stamp_text(status));
+        std::string token(unavailable.data(), unavailable.size());
+        if (verified_hybrid_stamps) {
+            const auto verified = verified_hybrid_stamps->find(dependency.string);
+            if (verified != verified_hybrid_stamps->end()) token = verified->second;
+        }
+        if (token == std::string(unavailable.data(), unavailable.size())) {
+            std::string_view existing;
+            if (hybrid_stamp_segment_from_document(document, dependency.string, existing) &&
+                existing.size() == unavailable.size())
+                token.assign(existing.data(), existing.size());
+        }
+        stamps.append(token);
     }
     std::string updated = *bytes;
     if (!replace_json_string_field(updated, "hybrid-stamps", stamps)) return false;
@@ -3368,7 +3435,7 @@ namespace {
 struct FastPageInfo {
     std::string_view name, title, template_path, content_rel, output_rel;
     std::string_view pagination_template, pagination_separator;
-    std::string_view old_hooks, project_fingerprint, hierarchy_fingerprint;
+    std::string_view old_hooks, project_fingerprint, hierarchy_fingerprint, template_engine;
     bool minify = false;
     double minify_version = 0;
     bool pagination = false;
@@ -3385,7 +3452,7 @@ struct FastPageInfo {
     void reset() {
         name = {}; title = {}; template_path = {}; content_rel = {}; output_rel = {};
         pagination_template = {}; pagination_separator = {};
-        old_hooks = {}; project_fingerprint = {}; hierarchy_fingerprint = {};
+        old_hooks = {}; project_fingerprint = {}; hierarchy_fingerprint = {}; template_engine = {};
         minify = false; minify_version = 0; pagination = false; pagination_items = 0; pagination_pages = 0;
         has_unknown_values = false; unknown_values = 0;
         site_warnings.clear(); dependencies.clear(); reqs.clear(); absent.clear();
@@ -3428,6 +3495,7 @@ public:
             else if (key == "build-hooks") { if (!parse_view(out.old_hooks)) return false; }
             else if (key == "project-fingerprint") { if (!parse_view(out.project_fingerprint)) return false; }
             else if (key == "hierarchy-fingerprint") { if (!parse_view(out.hierarchy_fingerprint)) return false; }
+            else if (key == "template-engine") { if (!parse_view(out.template_engine)) return false; }
             else if (key == "dependencies") { if (!parse_view_array(out.dependencies)) return false; seen_dependencies = true; }
             else if (key == "reqs") { if (!parse_view_array(out.reqs)) return false; seen_reqs = true; }
             else if (key == "site-unknown-values") { if (!parse_number(out.unknown_values)) return false; out.has_unknown_values = true; }
@@ -4115,6 +4183,9 @@ std::vector<std::string> ProjectInfo::build_reasons(const TrackedInfo& info, Dep
                     if (data.environment_snapshot.has_value() &&
                         *data.environment_snapshot != nift::observe::environment_fingerprint())
                         reasons.push_back("environment changed");
+                    const std::string_view current_engine = nift::flags::resolved_template_engine(config.template_engine);
+                    const std::string_view recorded_engine = data.template_engine.empty() ? std::string_view("legacy") : data.template_engine;
+                    if (recorded_engine != current_engine) reasons.push_back("template engine changed");
 
                     if (data.old_hooks != build_script_signature(info)) reasons.push_back("build scripts changed");
                     if (data.name != info.name) reasons.push_back("tracked name changed");
@@ -4252,7 +4323,8 @@ std::vector<std::string> ProjectInfo::build_reasons(const TrackedInfo& info, Dep
 std::vector<std::string> ProjectInfo::build_reasons_json(const TrackedInfo& info, DependencyStatusCache* cache, bool record_hybrid_refresh) const {
     std::vector<std::string> reasons;
     bool hybrid_metadata_refresh = false;
-    const bool hybrid_experimental = config.incremental_mode == "hybrid-exp";
+    std::map<std::string, std::string> verified_hybrid_stamps;
+    const bool hybrid_experimental = config.incremental_mode == "hybrid" || config.incremental_mode == "hybrid-exp";
     if (authoritative_metadata_) {
         std::string content_rel;
         std::string output_rel;
@@ -4331,9 +4403,15 @@ std::vector<std::string> ProjectInfo::build_reasons_json(const TrackedInfo& info
         reasons.push_back("page build metadata is invalid or from an older metadata format");
         return reasons;
     }
-    if (config.incremental_mode == "hybrid-exp")
+    const std::string_view current_engine = nift::flags::resolved_template_engine(config.template_engine);
+    const std::string recorded_engine = !document.has("template-engine") ||
+        (document["template-engine"].is_string() && document["template-engine"].string.empty())
+        ? std::string("legacy")
+        : (document["template-engine"].is_string() ? document["template-engine"].string : std::string("invalid"));
+    if (recorded_engine != current_engine) reasons.push_back("template engine changed");
+    if (config.incremental_mode == "hybrid" || config.incremental_mode == "hybrid-exp")
         apply_hybrid_refresh_overlay(info.name, page_info_status, document);
-    const bool legacy_hybrid_stamps = config.incremental_mode == "hybrid-exp" &&
+    const bool legacy_hybrid_stamps = (config.incremental_mode == "hybrid" || config.incremental_mode == "hybrid-exp") &&
         !document_has_compact_hybrid_stamps(document);
 
     // feature-site-dx (review R1): a page that published unknown $[...]
@@ -4458,7 +4536,7 @@ std::vector<std::string> ProjectInfo::build_reasons_json(const TrackedInfo& info
             // comparing values instead of mtimes (which can collide between the
             // fingerprint write and the page-info write within one fast build).
             refresh_project_fingerprint();
-            if (config.incremental_mode != "modified" && dependency_changed(dependency,filesystem::dependency_status(dependency),page_info_status,document,value.string,&hybrid_metadata_refresh))
+            if (config.incremental_mode != "modified" && dependency_changed(dependency,filesystem::dependency_status(dependency),page_info_status,document,value.string,&hybrid_metadata_refresh,&verified_hybrid_stamps))
                 reasons.push_back("dependency snapshot changed or invalid: " + value.string);
             const std::string current = filesystem::read_file_checked(root / ".nift/project.fingerprint").value_or(std::string{});
             std::string stored;
@@ -4476,7 +4554,7 @@ std::vector<std::string> ProjectInfo::build_reasons_json(const TrackedInfo& info
             // project-size dependency list. The fingerprint is computed once
             // and shared; do not recompute or re-read it per page.
             const std::string current = refresh_hierarchy_fingerprint();
-            if (config.incremental_mode != "modified" && dependency_changed(dependency,filesystem::dependency_status(dependency),page_info_status,document,value.string,&hybrid_metadata_refresh))
+            if (config.incremental_mode != "modified" && dependency_changed(dependency,filesystem::dependency_status(dependency),page_info_status,document,value.string,&hybrid_metadata_refresh,&verified_hybrid_stamps))
                 reasons.push_back("dependency snapshot changed or invalid: " + value.string);
             std::string stored;
             if (document.has("hierarchy-fingerprint") && document["hierarchy-fingerprint"].is_string())
@@ -4488,7 +4566,7 @@ std::vector<std::string> ProjectInfo::build_reasons_json(const TrackedInfo& info
         const auto status = cached_dependency_status(value.string, cache);
         if (!status.exists || status.error) {
             saved_edges_clean=false;reasons.push_back("dependency removed: " + value.string);
-        } else if (dependency_changed(dependency, status, page_info_status, document, value.string, &hybrid_metadata_refresh)) {
+        } else if (dependency_changed(dependency, status, page_info_status, document, value.string, &hybrid_metadata_refresh, &verified_hybrid_stamps)) {
             saved_edges_clean=false;reasons.push_back("dependency changed: " + value.string);
         }
     }
@@ -4528,9 +4606,10 @@ std::vector<std::string> ProjectInfo::build_reasons_json(const TrackedInfo& info
             const fs::path info_file = page_info.empty() ? info_path(info) : page_info;
             if (legacy_hybrid_stamps) {
                 // One-time legacy stamp upgrade keeps the historical page-info rewrite.
-                if (!refresh_hybrid_metadata(info_file)) reasons.push_back("could not refresh hybrid dependency metadata");
+                if (!refresh_hybrid_metadata(info_file, &verified_hybrid_stamps))
+                    reasons.push_back("could not refresh hybrid dependency metadata");
             } else {
-                queue_hybrid_refresh(info.name, page_info_status, document, cache);
+                queue_hybrid_refresh(info.name, page_info_status, document, cache, &verified_hybrid_stamps);
             }
         }
     };
@@ -4552,7 +4631,7 @@ std::vector<std::string> ProjectInfo::build_reasons_json(const TrackedInfo& info
             const auto status = filesystem::dependency_status(dependency);
             if (!status.exists || status.error)
                 reasons.push_back(removed);
-            else if (dependency_changed(dependency, status, page_info_status, document, dependency_name, &hybrid_metadata_refresh))
+            else if (dependency_changed(dependency, status, page_info_status, document, dependency_name, &hybrid_metadata_refresh, &verified_hybrid_stamps))
                 reasons.push_back(reason);
         }
     }
@@ -4817,7 +4896,8 @@ void ProjectInfo::remove_obsolete_info_files() {
 
 bool ProjectInfo::write_page_info(const TrackedInfo& info, const std::set<std::string>& dependencies, const std::set<std::string>& reqs, std::size_t pagination_pages, const std::map<std::string,std::string>& snapshots, const SidecarObservation* observation,
                                   const ReadObservations* observed,
-                                  const PageSiteRecord* site) const {
+                                  const PageSiteRecord* site,
+                                  const std::map<std::string, filesystem::DependencyStatus>* observed_status) const {
 #ifndef _WIN32
     std::string content_name = content_relative_fast(info);
     if (content_name.empty()) content_name = relative(content_path(info));
@@ -4968,14 +5048,39 @@ bool ProjectInfo::write_page_info(const TrackedInfo& info, const std::set<std::s
         }
         output += "]}";
     }
-    if (config.incremental_mode == "hybrid-exp") {
+    if (const std::string_view engine = nift::flags::resolved_template_engine(config.template_engine); engine != "legacy") {
+        output += ",\n  \"template-engine\": \"";
+        json::Document::append_escaped_string(output, std::string(engine));
+        output += "\"";
+    }
+    if (config.incremental_mode == "hybrid" || config.incremental_mode == "hybrid-exp") {
         std::string stamps;
         bool first = true;
+        const HybridStampText unavailable = unavailable_hybrid_stamp();
         for (const auto& dependency : dependencies) {
             if (!first) stamps.push_back(';');
             first = false;
-            const auto status = filesystem::dependency_status((root / dependency).lexically_normal());
-            if (status.exists && !status.error) append_hybrid_stamp_text(stamps, encode_hybrid_stamp_text(status));
+            const fs::path dependency_path = (root / dependency).lexically_normal();
+            const auto status = filesystem::dependency_status(dependency_path);
+            bool certified = status.exists && !status.error && status.is_regular;
+            if (certified) {
+                bool metadata_matches_observation = false;
+                if (observed_status) {
+                    const auto observed_it = observed_status->find(dependency);
+                    if (observed_it != observed_status->end() && observed_it->second.exists &&
+                        !observed_it->second.error && observed_it->second.is_regular &&
+                        encode_hybrid_stamp_text(observed_it->second) == encode_hybrid_stamp_text(status))
+                        metadata_matches_observation = true;
+                }
+                if (!metadata_matches_observation) {
+                    const auto snapshot = snapshots.find(dependency);
+                    if (snapshot == snapshots.end() ||
+                        std::to_string(filesystem::hash_path(dependency_path)) != snapshot->second)
+                        certified = false;
+                }
+            }
+            if (certified) append_hybrid_stamp_text(stamps, encode_hybrid_stamp_text(status));
+            else append_hybrid_stamp_text(stamps, unavailable);
         }
         output += ",\n  \"hybrid-stamps\": \"";
         json::Document::append_escaped_string(output, stamps);
@@ -5207,6 +5312,7 @@ bool ProjectInfo::build_one_attempt(TrackedInfo& info, std::optional<BuildError>
 
     ProjectInfoHost host(*this);
     host.observe_dependencies = hashing;
+    host.capture_observation_status = config.incremental_mode == "hybrid" || config.incremental_mode == "hybrid-exp";
     std::set<std::string> hook_dependencies;
     std::set<std::string> hook_reqs;
     ReadObservations hook_observed;
@@ -5437,7 +5543,9 @@ bool ProjectInfo::build_one_attempt(TrackedInfo& info, std::optional<BuildError>
         certificate_valid=current&&*current==authoritative_sidecar.bytes;
     }else certificate_valid=!filesystem::path_exists(sidecar_path);
     // Later hook changes suppress only the new certificate, preserving E2 behavior.
-    if (!write_page_info(info, result.dependencies, result.reqs, new_pagination_pages, snapshots, certificate_valid?&authoritative_sidecar:nullptr, &result.observed, &site_record)) {
+    std::map<std::string, filesystem::DependencyStatus> observed_status;
+    if (host.capture_observation_status) observed_status = host.dependency_status_observations();
+    if (!write_page_info(info, result.dependencies, result.reqs, new_pagination_pages, snapshots, certificate_valid?&authoritative_sidecar:nullptr, &result.observed, &site_record, &observed_status)) {
         attempt.io_failure = true;
         report_build_error({info.name, info_path(info), 0, "failed to write page build metadata"}, out_error);
         return false;

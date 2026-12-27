@@ -8,11 +8,11 @@ namespace nift::rt {
 // output offsets and indentation strings; destroyed with the invocation.
 struct TemplateOutputState {
     struct BlockFrame { std::size_t offset = 0; std::string indent; };
-    struct LoopFrame { std::string indent; bool first = true; };
+    struct LoopFrame { std::string indent; bool first = true; std::size_t block_depth = 0; };
     std::vector<BlockFrame> blocks;
     std::vector<LoopFrame> loops;
 };
-std::string template_indent_of(const std::string& output);
-void template_insert(std::string& output, const std::string& text);
+std::string template_indent_of(const std::string& output, std::size_t scope_start = 0);
+void template_insert(std::string& output, const std::string& text, std::size_t scope_start = 0);
 void template_append_block(std::string& output, const std::string& text, const std::string& indent);
 }

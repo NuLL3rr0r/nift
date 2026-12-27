@@ -1192,6 +1192,8 @@ constexpr const char* kAgentsMigrationBlock =
     "cleanliness.\n"
     "Run the required parity/build checks before checkpoint commits.\n"
     "Update HANDOVER.md and investigation/STATUS.md after meaningful checkpoints.\n"
+    "For work spanning machines, CI or agents use incremental-mode hybrid (metadata fingerprints + hash verification; hybrid-exp is an alias).\n"
+    "Keep template-engine legacy unless VM rendering (vm/vm-strict) is verified for the workload; NIFT_VM_TEMPLATES overrides project config.\n"
     "Do not declare completion without clean-checkout verification.\n"
     "<!-- nift:migration:end -->\n";
 

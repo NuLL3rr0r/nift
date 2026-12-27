@@ -3634,14 +3634,14 @@ RenderResult Parser::render_composed(const RenderSource& template_source,
         template_content = template_source.text;
     }
 
-    if (nift::flags::vm_templates()) {
+    if (template_engine_mode_ != "legacy") {
         const RenderResult saved_result = result_;
         if (!template_source.dependency.empty()) result_.dependencies.insert(template_source.dependency);
         bool vm_fallback = false;
         nift::detail::render_template_on_vm(host_, tracked_info_, result_, template_content, template_identity,
             page_source ? &*page_source : nullptr, require_exactly_one_content, observing(),
             resource_path_authority_.enforce_project_root || resource_path_authority_.enforce_filesystem_root,
-            false, &vm_fallback);
+            false, &vm_fallback, template_engine_mode_);
         if (!vm_fallback) return result_;
         // Fallback mode: the VM refused admission before executing anything;
         // discard any observation/result fragments from the attempted VM.
@@ -3691,15 +3691,15 @@ RenderResult Parser::render_unsettled() {
         if (tracked_info_.frontmatter_value() && fm.present) { result_.ok=false; result_.error={tracked_info_.name,content_path,0,"multiple front matter sources are not allowed"}; return result_; }
         RenderResult result;
         bool vm_fallback = false;
-        if (nift::flags::vm_templates()) {
+        if (template_engine_mode_ != "legacy") {
             const RenderResult saved_result = result_;
             nift::detail::render_template_on_vm(host_, tracked_info_, result_, fm.body, content_path,
                 nullptr, false, observing(), resource_path_authority_.enforce_project_root ||
-                resource_path_authority_.enforce_filesystem_root, true, &vm_fallback);
+                resource_path_authority_.enforce_filesystem_root, true, &vm_fallback, template_engine_mode_);
             if (!vm_fallback) result = result_;
             else result_ = saved_result;
         }
-        if (!nift::flags::vm_templates() || vm_fallback)
+        if (template_engine_mode_ == "legacy" || vm_fallback)
             result = parse(fm.body, content_path, 0, SourceProvenance::FileBacked);
         result.content_used = true;
         if (content_source.content) result.dependencies.insert(host_.relative(content_path));

@@ -23,6 +23,7 @@ public:
     int build_threads() const override { return project_.config.build_threads; }
     const std::string& platform() const override { return project_.target_; }
     bool strict_values() const override { return project_.config.strict_values; }
+    const std::string& template_engine() const override { return project_.config.template_engine; }
     bool optional_content() const override { return project_.config.optional_content; }
     bool site_warning_enabled(const std::string& kind) const override {
         return !project_.config.no_warn.count("all") && !project_.config.no_warn.count(kind);
@@ -181,15 +182,22 @@ public:
     HostSource read_shared_source(const std::filesystem::path& path) const override {
         const std::string* content = project_.read_shared_source(path);
         if (content == nullptr) return {nift::HostStatus::NotFound, nullptr, ""};
-        if (observe_dependencies) observe_dependency_hash(path, project_.observed_source_hash(content));
+        if (observe_dependencies) {
+            filesystem::DependencyStatus status;
+            const bool have_status = project_.observed_source_status(content, status);
+            observe_dependency_hash(path, project_.observed_source_hash(content), have_status ? &status : nullptr);
+        }
         return {nift::HostStatus::Found, content, ""};
     }
     std::shared_ptr<const json::Document> read_shared_json(const std::filesystem::path& path,
                                                            std::string& error) const override {
         auto value = project_.read_shared_json(path, error);
         if (value && observe_dependencies) {
-            if (auto bytes = project_.read_shared_source(path))
-                observe_dependency_hash(path, project_.observed_source_hash(bytes));
+            if (auto bytes = project_.read_shared_source(path)) {
+                filesystem::DependencyStatus status;
+                const bool have_status = project_.observed_source_status(bytes, status);
+                observe_dependency_hash(path, project_.observed_source_hash(bytes), have_status ? &status : nullptr);
+            }
         }
         return value;
     }
@@ -197,8 +205,11 @@ public:
         const std::filesystem::path& path, std::string& error) const override {
         auto value = project_.read_shared_runtime_json(path, error);
         if (value && observe_dependencies) {
-            if (auto bytes = project_.read_shared_source(path))
-                observe_dependency_hash(path, project_.observed_source_hash(bytes));
+            if (auto bytes = project_.read_shared_source(path)) {
+                filesystem::DependencyStatus status;
+                const bool have_status = project_.observed_source_status(bytes, status);
+                observe_dependency_hash(path, project_.observed_source_hash(bytes), have_status ? &status : nullptr);
+            }
         }
         return value;
     }

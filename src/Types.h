@@ -18,6 +18,7 @@ struct Config {
     std::string output_ext = ".html";
     std::string default_template = "templates/template.html";
     std::string incremental_mode = "modified";
+    std::string template_engine = "legacy";
     std::set<std::string> minify_exts;
     std::map<std::string, std::string> contracts;
     std::vector<std::string> schema_files;

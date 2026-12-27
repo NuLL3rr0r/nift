@@ -1089,6 +1089,8 @@ DependencyStatus dependency_status_native(const fs::path::value_type* path) {
                             static_cast<std::uint64_t>(identity.nFileIndexLow);
             result.size = (static_cast<std::uint64_t>(identity.nFileSizeHigh) << 32) |
                            static_cast<std::uint64_t>(identity.nFileSizeLow);
+            result.is_directory = (identity.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
+            result.is_regular = !result.is_directory;
         }
         const auto cticks = static_cast<std::uint64_t>(info.ChangeTime.QuadPart);
         result.ctime.seconds = static_cast<std::int64_t>(cticks / 10000000ull) - 11644473600ll;
@@ -1123,6 +1125,8 @@ DependencyStatus dependency_status_native(const fs::path::value_type* path) {
     result.size = info.st_size > 0 ? static_cast<std::uint64_t>(info.st_size) : 0;
     result.device = static_cast<std::uint64_t>(info.st_dev);
     result.inode = static_cast<std::uint64_t>(info.st_ino);
+    result.is_directory = S_ISDIR(info.st_mode);
+    result.is_regular = S_ISREG(info.st_mode);
 #endif
     result.exists = true;
     return result;
@@ -1153,6 +1157,8 @@ DependencyStatus dependency_status_native(const char* path, std::size_t length) 
     result.size = info.st_size > 0 ? static_cast<std::uint64_t>(info.st_size) : 0;
     result.device = static_cast<std::uint64_t>(info.st_dev);
     result.inode = static_cast<std::uint64_t>(info.st_ino);
+    result.is_directory = S_ISDIR(info.st_mode);
+    result.is_regular = S_ISREG(info.st_mode);
     result.exists = true;
     return result;
 #endif
@@ -1251,6 +1257,35 @@ std::uint64_t hash_path_streamed(const fs::path& path) {
     // hash_path hashes read_file(path): the first file_size bytes of a
     // regular file, nothing for anything else (devices and FIFOs are never read).
     if (error || !fs::is_regular_file(status)) return kHashBytesSeed;
+#ifndef _WIN32
+    // Validate size and content through one descriptor, matching the raw-fd
+    // whole-file reader and avoiding an independent path stat/ifstream race.
+    int fd;
+    do fd = ::open(path.c_str(), O_RDONLY | O_CLOEXEC | O_NONBLOCK | O_NOCTTY);
+    while (fd < 0 && errno == EINTR);
+    if (fd < 0) return kHashBytesSeed;
+    struct CloseFile { int fd; ~CloseFile() { ::close(fd); } } close_file{fd};
+    struct stat info{};
+    int inspected;
+    do inspected = ::fstat(fd, &info);
+    while (inspected < 0 && errno == EINTR);
+    if (inspected < 0 || !S_ISREG(info.st_mode) || info.st_size < 0) return kHashBytesSeed;
+    const std::uint64_t size = static_cast<std::uint64_t>(info.st_size);
+    if (size == 0) return kHashBytesSeed;
+    std::uint64_t hash = kHashBytesSeed;
+    char chunk[64 * 1024];
+    std::uint64_t remaining = size;
+    while (remaining > 0) {
+        const std::size_t want = static_cast<std::size_t>(std::min<std::uint64_t>(remaining, sizeof chunk));
+        ssize_t got;
+        do got = ::read(fd, chunk, want);
+        while (got < 0 && errno == EINTR);
+        if (got <= 0) return kHashBytesSeed;
+        hash = hash_bytes_update(hash, chunk, static_cast<std::size_t>(got));
+        remaining -= static_cast<std::uint64_t>(got);
+    }
+    return hash;
+#else
     std::ifstream file(path, std::ios::binary | std::ios::ate);
     if (!file) return kHashBytesSeed;
     const std::streamoff size = file.tellg();
@@ -1271,6 +1306,7 @@ std::uint64_t hash_path_streamed(const fs::path& path) {
     // read_file yields "" when the full read fails; keep the same value.
     if (remaining != 0) return kHashBytesSeed;
     return hash;
+#endif
 }
 
 std::string read_access_error(const fs::path& path) {

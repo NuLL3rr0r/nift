@@ -106,6 +106,7 @@ public:
     std::string relative(const std::filesystem::path& path) const;
     const std::string* read_shared_source(const std::filesystem::path& path) const;
     std::uint64_t observed_source_hash(const std::string* bytes) const;
+    bool observed_source_status(const std::string* bytes, filesystem::DependencyStatus& status) const;
     std::shared_ptr<const json::Document> read_shared_json(const std::filesystem::path& path, std::string& error) const;
     std::shared_ptr<const nift::RuntimeValue> read_shared_runtime_json(const std::filesystem::path& path, std::string& error) const;
 
@@ -349,7 +350,8 @@ private:
     void apply_hybrid_refresh_overlay(const std::string& name, const filesystem::DependencyStatus& status,
                                       json::Document& document) const;
     void queue_hybrid_refresh(const std::string& name, const filesystem::DependencyStatus& status,
-                              const json::Document& document, DependencyStatusCache* cache) const;
+                              const json::Document& document, DependencyStatusCache* cache,
+                              const std::map<std::string, std::string>* verified_hybrid_stamps = nullptr) const;
     void ensure_hybrid_refresh_overlay_loaded_locked() const;
     void flush_hybrid_refresh_overlay() const;
     mutable std::mutex hybrid_refresh_mutex_;
@@ -469,6 +471,7 @@ private:
     std::unordered_set<std::string> refreshed_hashes_;
     mutable std::mutex source_cache_mutex_;
     mutable std::unordered_map<const std::string*,std::uint64_t> observed_source_hashes_;
+    mutable std::unordered_map<const std::string*,filesystem::DependencyStatus> observed_source_statuses_;
     mutable std::unordered_map<std::string, std::unique_ptr<const std::string>> shared_source_cache_;
     std::vector<std::unique_ptr<const std::string>> retired_sources_;
     mutable std::mutex json_cache_mutex_;
@@ -527,8 +530,10 @@ private:
     bool load_user_dependencies(const TrackedInfo& info, std::set<std::string>& dependencies, BuildError* error = nullptr, SidecarObservation* observation = nullptr) const;
     bool dependency_changed(const std::filesystem::path& dependency, const filesystem::DependencyStatus& status,
                             const filesystem::DependencyStatus& info_status, const json::Document& document,
-                            const std::string& name, bool* hybrid_metadata_refresh = nullptr) const;
-    bool refresh_hybrid_metadata(const std::filesystem::path& page_info_path) const;
+                            const std::string& name, bool* hybrid_metadata_refresh = nullptr,
+                            std::map<std::string, std::string>* verified_hybrid_stamps = nullptr) const;
+    bool refresh_hybrid_metadata(const std::filesystem::path& page_info_path,
+                                 const std::map<std::string, std::string>* verified_hybrid_stamps = nullptr) const;
     // Inputs are lexically normalized within one consumer dirty-check.
     bool metadata_path_is_safe(const std::filesystem::path& normalized, const std::filesystem::path& normalized_root) const;
     std::uint64_t current_hash_cached(const std::filesystem::path& dependency) const;
@@ -537,7 +542,8 @@ private:
     void refresh_hash_once(const std::filesystem::path& dependency);
     bool write_page_info(const TrackedInfo& info, const std::set<std::string>& dependencies, const std::set<std::string>& reqs, std::size_t pagination_pages, const std::map<std::string,std::string>& snapshots, const SidecarObservation* observation = nullptr,
                          const ReadObservations* observed = nullptr,
-                         const struct PageSiteRecord* site = nullptr) const;
+                         const struct PageSiteRecord* site = nullptr,
+                         const std::map<std::string, filesystem::DependencyStatus>* observed_status = nullptr) const;
     // feature-site-dx (review R1): warnings recorded in page metadata for
     // pages that were not rebuilt, collected by build_reasons().
     mutable std::mutex outstanding_warning_mutex_;

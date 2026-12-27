@@ -6,12 +6,12 @@
 #include "ReadLimit.h"
 #include "rt/heap_account.h"
 #include "rt/natives/support.h"
+#include "rt/natives/host_fs_whole_input.h"
 
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
-#include <fstream>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -163,8 +163,8 @@ inline ReadOutcome read_whole(const Context& context, const fs::path& path, Buff
         error = nift::readlimit::invalid_message(std::string(operation), setting);
         return ReadOutcome::InvalidLimit;
     }
-    std::ifstream in(path, std::ios::binary);
-    if (!in) return ReadOutcome::OpenFailed;
+    WholeInput in;
+    if (!in.open(path)) return ReadOutcome::OpenFailed;
     std::uint64_t hint = 0;
     std::error_code size_error;
     if (fs::is_regular_file(path, size_error)) {

@@ -7,6 +7,10 @@
 namespace nift::rt {
 bool Vm::native_template(const Instr& in, const Proto* proto, Value* R, std::string& output, Fault& fault) {
     (void)proto;
+    const auto template_scope_start = [&]() -> std::size_t {
+        if (!options_.template_output || options_.template_output->blocks.empty()) return 0;
+        return options_.template_output->blocks.back().offset;
+    };
     switch (static_cast<NativeId>(in.b)) {
         case NativeId::TemplateBinding: case NativeId::TemplateInsert: case NativeId::TemplateBindingValue: {
             const auto* values = options_.template_values;
@@ -19,7 +23,7 @@ bool Vm::native_template(const Instr& in, const Proto* proto, Value* R, std::str
                 const char* error = options_.template_insert(
                     options_.template_insert_context, static_cast<std::uint16_t>(slot), &resolved);
                 if (error) return raise(fault, StopReason::Internal, error);
-                template_insert(output, resolved);
+                template_insert(output, resolved, template_scope_start());
                 R[in.a] = Value();
                 return true;
             }
@@ -39,7 +43,8 @@ bool Vm::native_template(const Instr& in, const Proto* proto, Value* R, std::str
             if (static_cast<NativeId>(in.b) == NativeId::TemplateBindingValue)
                 R[in.a] = make_string(std::string_view(text));
             else {
-                if (static_cast<NativeId>(in.b) == NativeId::TemplateInsert) template_insert(output, text);
+                if (static_cast<NativeId>(in.b) == NativeId::TemplateInsert)
+                    template_insert(output, text, template_scope_start());
                 else output += text;
                 R[in.a] = Value();
             }
@@ -53,7 +58,13 @@ bool Vm::native_template(const Instr& in, const Proto* proto, Value* R, std::str
         }
         case NativeId::TemplateBlockBegin: {
             if (!options_.template_output) return internal(fault, "missing template output state");
-            options_.template_output->blocks.push_back({output.size(), template_indent_of(output)});
+            auto& state = *options_.template_output;
+            const bool loop_body = !state.loops.empty() &&
+                state.blocks.size() == state.loops.back().block_depth;
+            std::string indent = loop_body
+                ? state.loops.back().indent
+                : template_indent_of(output, template_scope_start());
+            state.blocks.push_back({output.size(), std::move(indent)});
             R[in.a] = Value();
             return true;
         }
@@ -71,7 +82,8 @@ bool Vm::native_template(const Instr& in, const Proto* proto, Value* R, std::str
         }
         case NativeId::TemplateLoopInit: {
             if (!options_.template_output) return internal(fault, "missing template output state");
-            options_.template_output->loops.push_back({template_indent_of(output), true});
+            auto& state = *options_.template_output;
+            state.loops.push_back({template_indent_of(output, template_scope_start()), true, state.blocks.size()});
             R[in.a] = Value();
             return true;
         }

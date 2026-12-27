@@ -1,0 +1,161 @@
+{
+  "label": "candidate-v423",
+  "binary": "/home/nick/Repositories/nift/v422-work/dev/nift",
+  "root": "/tmp/nift10m",
+  "initial_sizes": {
+    ".nift/tracked.json": 767777794,
+    ".nift/public/tracked-cache.bin": 529027952,
+    ".nift/public/tracking-index.bin": 1250096,
+    ".nift/public/tracked-overlay.bin": 0,
+    ".nift/public/tracking-wal.bin": 0
+  },
+  "initial_overlay": {
+    "present": false
+  },
+  "workloads": {
+    "add_1000": {
+      "result": {
+        "wall_ms": 40.23,
+        "rss_kib": 11004,
+        "rc": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "sizes": {
+        ".nift/tracked.json": 767847574,
+        ".nift/public/tracked-cache.bin": 529027952,
+        ".nift/public/tracking-index.bin": 1250096,
+        ".nift/public/tracked-overlay.bin": 64924,
+        ".nift/public/tracking-wal.bin": 0
+      },
+      "overlay": {
+        "present": true,
+        "size": 64924,
+        "base_count": 10000000,
+        "final_count": 10001000,
+        "op_count": 1000,
+        "array_close": 767847571
+      }
+    },
+    "remove_1000": {
+      "result": {
+        "wall_ms": 64.22,
+        "rss_kib": 10992,
+        "rc": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "sizes": {
+        ".nift/tracked.json": 767847574,
+        ".nift/public/tracked-cache.bin": 529027952,
+        ".nift/public/tracking-index.bin": 1250096,
+        ".nift/public/tracked-overlay.bin": 144,
+        ".nift/public/tracking-wal.bin": 0
+      },
+      "overlay": {
+        "present": true,
+        "size": 144,
+        "base_count": 10000000,
+        "final_count": 10000000,
+        "op_count": 0,
+        "array_close": 767847571
+      }
+    },
+    "add_5000": {
+      "result": {
+        "wall_ms": 199.59,
+        "rss_kib": 17984,
+        "rc": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "sizes": {
+        ".nift/tracked.json": 768205354,
+        ".nift/public/tracked-cache.bin": 529027952,
+        ".nift/public/tracking-index.bin": 1250096,
+        ".nift/public/tracked-overlay.bin": 332924,
+        ".nift/public/tracking-wal.bin": 0
+      },
+      "overlay": {
+        "present": true,
+        "size": 332924,
+        "base_count": 10000000,
+        "final_count": 10005000,
+        "op_count": 5000,
+        "array_close": 768205351
+      }
+    },
+    "remove_5000": {
+      "result": {
+        "wall_ms": 992.56,
+        "rss_kib": 19120,
+        "rc": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "sizes": {
+        ".nift/tracked.json": 768205354,
+        ".nift/public/tracked-cache.bin": 529027952,
+        ".nift/public/tracking-index.bin": 1250096,
+        ".nift/public/tracked-overlay.bin": 144,
+        ".nift/public/tracking-wal.bin": 0
+      },
+      "overlay": {
+        "present": true,
+        "size": 144,
+        "base_count": 10000000,
+        "final_count": 10000000,
+        "op_count": 0,
+        "array_close": 768205351
+      }
+    },
+    "add_10000": {
+      "result": {
+        "wall_ms": 373.58,
+        "rss_kib": 26888,
+        "rc": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "sizes": {
+        ".nift/tracked.json": 768923134,
+        ".nift/public/tracked-cache.bin": 529027952,
+        ".nift/public/tracking-index.bin": 1250096,
+        ".nift/public/tracked-overlay.bin": 667924,
+        ".nift/public/tracking-wal.bin": 0
+      },
+      "overlay": {
+        "present": true,
+        "size": 667924,
+        "base_count": 10000000,
+        "final_count": 10010000,
+        "op_count": 10000,
+        "array_close": 768923131
+      }
+    },
+    "remove_10000": {
+      "result": {
+        "wall_ms": 3674.4,
+        "rss_kib": 29672,
+        "rc": 0,
+        "stdout": "",
+        "stderr": ""
+      },
+      "sizes": {
+        ".nift/tracked.json": 768923134,
+        ".nift/public/tracked-cache.bin": 529027952,
+        ".nift/public/tracking-index.bin": 1250096,
+        ".nift/public/tracked-overlay.bin": 144,
+        ".nift/public/tracking-wal.bin": 0
+      },
+      "overlay": {
+        "present": true,
+        "size": 144,
+        "base_count": 10000000,
+        "final_count": 10000000,
+        "op_count": 0,
+        "array_close": 768923131
+      }
+    }
+  }
+}

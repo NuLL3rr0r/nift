@@ -107,7 +107,8 @@ namespace nift::detail {
 bool render_template_on_vm(RenderHost& host, TrackedInfo& tracked, RenderResult& result,
                            std::string_view source, const std::filesystem::path& identity,
                            const RenderSource* page, bool require_content, bool observing,
-                           bool restricted_paths, bool source_is_page, bool* fallback) {
+                           bool restricted_paths, bool source_is_page, bool* fallback,
+                           std::string_view engine_mode) {
     using namespace template_vm;
     if (fallback) *fallback = false;
     Statistics statistics;
@@ -123,10 +124,8 @@ bool render_template_on_vm(RenderHost& host, TrackedInfo& tracked, RenderResult&
         return false;
     };
     try {
-        const char* mode = std::getenv("NIFT_VM_TEMPLATES");
-        allow_fallback = mode && std::string_view(mode) == "fallback";
-        if (!mode || (std::string_view(mode) != "1" && std::string_view(mode) != "require" &&
-                      std::string_view(mode) != "fallback"))
+        allow_fallback = engine_mode == "vm";
+        if (engine_mode != "vm" && engine_mode != "vm-strict")
             return refuse("NIFT_VM_TEMPLATES requires 1, require or fallback");
         if (host.root().empty() || restricted_paths) {
             const std::string message = "NIFT_VM_TEMPLATES refused: template-host-policy-context";

@@ -652,6 +652,7 @@ private:
     bool in_import_program_ = false;
     bool standalone_script_host_ = false;
     bool strict_script_mode_ = false;
+    std::string template_engine_mode_ = "legacy";
     std::string script_cmd_ = "<repl>";
     std::vector<std::string> script_args_;
     void install_script_invocation_bindings();

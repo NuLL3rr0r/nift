@@ -125,6 +125,7 @@ Parser::Parser(RenderHost& host, TrackedInfo& tracked_info,
     // CP05: a host may change the environment between renders; re-read the
     // cached NIFT_P4_* switches for this parser.
     nift::flags::note_environment_changed();
+    template_engine_mode_ = nift::flags::resolved_template_engine(host_.template_engine());
     if (!tracked_info_.name.empty()) {
         nift::RuntimeValue metadata=nift::RuntimeValue::make_object(); bool from_project=false; std::string page_metadata_error;
         // Per-page model-equivalent metadata (front matter + type + schema

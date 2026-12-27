@@ -266,6 +266,15 @@ Verify, as appropriate for the project:
 
 A migration that only passes a full clean build is insufficient evidence.
 
+Record the project's incremental mode and template engine in `.nift/config.json`.
+For work spanning machines, CI or agents, `hybrid` uses compact metadata
+fingerprints with content-hash verification and avoids unnecessary rebuilds when
+unchanged files acquire new timestamps; `hybrid-exp` remains a compatibility
+alias. Keep the legacy template renderer (`template-engine: "legacy"`, the
+default) unless VM rendering (`vm` with pre-execution fallback or `vm-strict`)
+has been verified for the workload and output. `NIFT_VM_TEMPLATES` remains the
+explicit environment override.
+
 ### Phase 9 - Performance campaign
 
 A parity-complete migration is not automatically performance-final. Once the

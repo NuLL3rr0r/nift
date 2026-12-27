@@ -39,4 +39,18 @@ inline bool vm_templates() {
     slot.store((generation << 1) | (enabled ? 1u : 0u), std::memory_order_relaxed);
     return enabled;
 }
+// Resolve the project-level template-engine setting with the historical
+// environment override taking precedence. Internal modes are "legacy", "vm"
+// (automatic fallback for admission refusals) and "vm-strict" (require).
+inline const char* resolved_template_engine(std::string_view configured) {
+    if (const char* value = std::getenv("NIFT_VM_TEMPLATES")) {
+        const std::string_view mode = value;
+        if (mode == "1" || mode == "require") return "vm-strict";
+        if (mode == "fallback") return "vm";
+        return "legacy";
+    }
+    if (configured == "vm") return "vm";
+    if (configured == "vm-strict") return "vm-strict";
+    return "legacy";
+}
 } // namespace nift::flags

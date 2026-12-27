@@ -77,6 +77,7 @@ behaviour).
 | --- | --- | --- | --- |
 | 1 | the copy's path → `$ROOT`, HOME → `$HOME`, TMPDIR → `$TMPDIR`, snapshot root → `$BASE`; each also under its realpath **only if** that differs (macOS `/var` → `/private/var`) | temporary location (identical for A and B; mapped so reports are stable across runs) | `home-tmp-swap` caught |
 | 2 | for site/workspace steps only, a whole line `time taken: <number> seconds` on nift's stdout/stderr → `time taken: $T seconds` | Nift's build summary prints wall-clock time | `time-number` hidden; `time-word` and `x-time-user` (a script printing the same text) caught |
+| 3 | the scalar value of `"hybrid-stamps"` in `.nift/**/*.info.json` → `<stamps>` | hybrid metadata fingerprints include machine-local ctime/inode/mtime/size values that legitimately differ between fresh copies of identical input; all other page-info bytes remain byte-exact | `x-info-hybrid-stamps` hidden; `x-info-reformat`, `x-info-dupkey`, `x-info-number` and `x-info-escape` caught |
 
 Removed in round 2: JSON re-serialisation of page-info, dropping
 `racy-dependencies`/`tick-hashes`, masking `listings` values, the text-based

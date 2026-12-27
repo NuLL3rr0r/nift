@@ -20,6 +20,13 @@ whether it is a regression.
 ## Current identity
 
 - Product: **Nift**, a website generator and dependency-aware website build layer.
+- Active unreleased **v4.23 engineering campaign** work is in
+  `docs/handover/V4.23-CAMPAIGN.md` (uncommitted worktree base `4f473694`).
+  No v4.23 tag, merge or release is authorized; the published release remains
+  v4.22.0. The campaign covers FreeBSD whole-read reliability, Smithsonian VM
+  indentation, project-level `template-engine`, hybrid consolidation, batch
+  tracking additions and focused certification; release certification and
+  cross-platform/Linode reruns remain outstanding.
 - Current executable identity: `Nift v4.22.0` (published release; v4.21.0 is
   the preceding published targeted-build release).
 - Language/toolchain: C++17 and Make.

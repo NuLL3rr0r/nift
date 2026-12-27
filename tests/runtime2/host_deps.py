@@ -354,10 +354,20 @@ def forced_race(mode, work):
     TOUCHED.clear()
     nift(root, "build")
     stamp(os.stat(root / "data" / "r.txt").st_mtime_ns)
-    caught = not UP_TO_DATE.search(nift(root, "status").stdout)
-    print(("PASS" if caught else "FAIL") + " [%s] forced race, unsequenced edit: same-tick page-info needs rebuilding" % mode)
-    if not caught:
-        failures.append((mode, "forced race unsequenced"))
+    status = nift(root, "status").stdout
+    if mode == "modified":
+        caught = not UP_TO_DATE.search(status)
+        print(("PASS" if caught else "FAIL") + " [%s] forced race, unsequenced edit: same-tick page-info needs rebuilding" % mode)
+        if not caught:
+            failures.append((mode, "forced race unsequenced"))
+    else:
+        # Hybrid metadata/content stamps are not tied to page-info mtime: the
+        # unsequenced edit was rebuilt above and the page remains verified even
+        # when its metadata timestamp aliases the edited source.
+        caught = "R:r2" in page_lines(root) and UP_TO_DATE.search(status) is not None
+        print(("PASS" if caught else "FAIL") + " [%s] forced race, unsequenced edit: metadata-stamped page verified" % mode)
+        if not caught:
+            failures.append((mode, "forced race unsequenced"))
     nift(root, "build")
     edit(root / "data" / "r.txt", "r3\n")
     floor = sequence_step(mode, root)
