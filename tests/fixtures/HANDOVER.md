@@ -230,6 +230,10 @@ These files are part of the project and should evolve with its structure.
 
 If you add, remove, or reorganise pages, templates, outputs, deployment settings, or other Nift-managed structure, inspect the relevant `.nift` configuration and update it where necessary.
 
+A project can opt into VM templating persistently with `"template-engine": "vm"` (fallback for unsupported templates) or `"vm-strict"` (require admission). `legacy` remains the default. An explicit `NIFT_VM_TEMPLATES` environment setting wins over the project config for that invocation. Do not change the template engine just to work around an unsupported template, and do not assume the VM is active unless the project or invocation explicitly selects it; check `NIFT_TEMPLATE_STATS` when evidence of VM execution is required.
+
+Choose incremental mode deliberately in `.nift/config.json`: use `modified` for a local persistent checkout, and `hash` or `hybrid` when the project may move between machines, CI jobs, agents or fresh checkouts. `hybrid` uses compact metadata fingerprints plus content-hash verification and is usually the best choice for collaborative cross-machine work. `hybrid-exp` is retained as a backwards-compatible alias for `hybrid`.
+
 Do not treat `.nift/` as disposable generated state.
 
 Do not invent `.nift/tracked.json` fields or assume arbitrary fields become
