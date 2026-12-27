@@ -1,5 +1,16 @@
 # Nift release notes
 
+## v4.23.0 — Batch tracking scaling, VM configuration and mature hybrid
+
+Nift v4.23.0 consolidates the experimental improvements from v4.22 and removes
+batch-tracking scaling cliffs. Project-level `template-engine` configuration is
+available (legacy remains the default), the metadata-filtered `hybrid` mode is
+now standard with `hybrid-exp` as an alias, Smithsonian VM indentation is fixed,
+and POSIX/FreeBSD whole-file reads are hardened. Public language, template,
+filesystem, Runtime 2.0 default and C ABI contracts are unchanged. See the
+[v4.23.0 release notes](docs/evidence/release-4.23.0/release-notes-4.23.0.md).
+
+
 ## v4.22.0 — Faster tracking, metadata validation and opt-in template VM
 
 Nift v4.22.0 delivers large-project incremental and tracking improvements:
