@@ -7,7 +7,7 @@ AP.add_argument("--nift", default=os.environ.get("NIFT_BIN", str(pathlib.Path(__
 ARGS = AP.parse_args()
 if sys.platform == "win32":
     print("SKIP v423 authoritative fast validation: POSIX-only fast path")
-    raise SystemExit(0)
+    sys.exit(77)
 NIFT = str(pathlib.Path(ARGS.nift).resolve())
 BASE_ENV = dict(os.environ, NIFT_INFO_PACK_THRESHOLD="8", NIFT_VM_TEMPLATES="0")
 CHECKS = 0
